@@ -32,15 +32,6 @@ void exibir_tabela_simbolos(void);
 %token AND OR NOT
 %token SEMI COMMA LPAREN RPAREN LBRACE RBRACE
 
-/* Precedência de operadores (da menor para a maior) */
-%right ASSIGN
-%left OR
-%left AND
-%left RELOP
-%left PLUS MINUS
-%left MULT DIV MOD
-%right NOT UMINUS /* UMINUS é fictício, usado apenas para o menos unário */
-
 /*--------------------------- Regras da Gramática ----------------------------*/
 %%
 
@@ -52,7 +43,7 @@ program:
 /* Declarações de variáveis (permite vazio) */
 declarations:
     declarations declaration
-    | /* vazio */
+    | %empty
     ;
 
 /* Exemplo: int x, y; */
@@ -69,7 +60,7 @@ id_list:
 /* Bloco de comandos (permite vazio) */
 statements:
     statements statement
-    | /* vazio */
+    | %empty
     ;
 
 /* Um comando é casado ou aberto */
@@ -122,21 +113,40 @@ read_stmt:
 
 /* Expressões aritméticas, relacionais e lógicas */
 expr:
-    expr PLUS expr
-    | expr MINUS expr
-    | expr MULT expr
-    | expr DIV expr
-    | expr MOD expr
-    | expr RELOP expr
-    | expr AND expr
-    | expr OR expr
-    | NOT expr
-    | MINUS expr %prec UMINUS  /* Menos unário, usa a precedência alta definida acima */
-    | LPAREN expr RPAREN
+    expr OR and_expr
+    | and_expr
+    ;
+and_expr:
+    and_expr AND relop_expr
+    | relop_expr
+    ;
+relop_expr:
+    relop_expr RELOP add_expr
+    | add_expr
+    ;
+add_expr:
+    add_expr PLUS mult_expr
+    | add_expr MINUS mult_expr
+    | mult_expr
+    ;
+mult_expr:
+    mult_expr MULT unary_expr
+    | mult_expr DIV unary_expr
+    | mult_expr MOD unary_expr
+    | unary_expr
+    ;
+unary_expr:
+    NOT unary_expr
+    | MINUS unary_expr
+    | factor
+    ;
+factor:
+    LPAREN expr RPAREN
     | ID
     | NUM_INT
     | NUM_FLOAT
     ;
+
 
 %%
 /*--------------------------- Funções Auxiliares ---------------------------*/
