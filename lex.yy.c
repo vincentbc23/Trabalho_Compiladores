@@ -839,14 +839,14 @@ case 1:
 YY_RULE_SETUP
 #line 37 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (NUMBER)\n", yylineno,column_number,yytext); column_number+=yyleng; return NUM_INT;
+    column_number+=yyleng; return NUM_INT;
 }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
 #line 40 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (NUMBER)\n", yylineno,column_number,yytext); column_number+=yyleng; return NUM_FLOAT;
+    column_number+=yyleng; return NUM_FLOAT;
 }
 	YY_BREAK
 /* Ignora os comentários */
@@ -892,35 +892,35 @@ case 7:
 YY_RULE_SETUP
 #line 67 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (IF)\n", yylineno,column_number,yytext); column_number+=yyleng; return IF;
+    column_number+=yyleng; return IF;
 }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
 #line 70 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (ELSE)\n", yylineno,column_number,yytext); column_number+=yyleng; return ELSE;
+    column_number+=yyleng; return ELSE;
 }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
 #line 73 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (WHILE)\n", yylineno,column_number,yytext); column_number+=yyleng; return WHILE;
+    column_number+=yyleng; return WHILE;
 }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
 #line 76 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (PRINT)\n", yylineno,column_number,yytext); column_number+=yyleng; return PRINT;
+    column_number+=yyleng; return PRINT;
 }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
 #line 79 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (READ)\n", yylineno,column_number,yytext); column_number+=yyleng; return READ;
+    column_number+=yyleng; return READ;
 }
 	YY_BREAK
 /* Tipos*/
@@ -928,7 +928,7 @@ case 12:
 YY_RULE_SETUP
 #line 84 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (TYPE)\n", yylineno,column_number,yytext); column_number+=yyleng; return TYPE;
+    column_number+=yyleng; return TYPE;
 }
 	YY_BREAK
 /* Identificadores */
@@ -937,7 +937,7 @@ YY_RULE_SETUP
 #line 89 "lexer.l"
 { 
     inserir_simbolo(yytext);
-    fprintf(yyout,"%d(%d): %s (ID)\n", yylineno,column_number,yytext); column_number+=yyleng; return ID;
+    column_number+=yyleng; return ID;
 }
 	YY_BREAK
 /* Operadores relacionais */
@@ -945,7 +945,7 @@ case 14:
 YY_RULE_SETUP
 #line 95 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (RELOP)\n", yylineno,column_number,yytext); column_number+=yyleng; return RELOP;
+    column_number+=yyleng; return RELOP;
 }
 	YY_BREAK
 /* Pontuação */
@@ -953,42 +953,42 @@ case 15:
 YY_RULE_SETUP
 #line 100 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (SEMICOLON)\n", yylineno,column_number,yytext); column_number+=yyleng; return SEMI;
+    column_number+=yyleng; return SEMI;
 }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
 #line 103 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (COMMA)\n", yylineno,column_number,yytext); column_number+=yyleng; return COMMA;
+    column_number+=yyleng; return COMMA;
 }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
 #line 106 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (LPAREN)\n", yylineno,column_number,yytext); column_number+=yyleng; return LPAREN;
+    column_number+=yyleng; return LPAREN;
 }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
 #line 109 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (RPAREN)\n", yylineno,column_number,yytext); column_number+=yyleng; return RPAREN;
+    column_number+=yyleng; return RPAREN;
 }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
 #line 112 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (LBRACE)\n", yylineno,column_number,yytext); column_number+=yyleng; return LBRACE;
+    column_number+=yyleng; return LBRACE;
 }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
 #line 115 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (RBRACE)\n", yylineno,column_number,yytext); column_number+=yyleng; return RBRACE;
+    column_number+=yyleng; return RBRACE;
 }
 	YY_BREAK
 /* Operadores Lógicos */
@@ -996,21 +996,21 @@ case 21:
 YY_RULE_SETUP
 #line 120 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (AND)\n", yylineno,column_number,yytext); column_number+=yyleng; return AND;
+    column_number+=yyleng; return AND;
 }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
 #line 123 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (OR)\n", yylineno,column_number,yytext); column_number+=yyleng; return OR;
+    column_number+=yyleng; return OR;
 }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
 #line 126 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (NOT)\n", yylineno,column_number,yytext); column_number+=yyleng; return NOT;
+    column_number+=yyleng; return NOT;
 }
 	YY_BREAK
 /* Operadores aritméticos */
@@ -1018,35 +1018,35 @@ case 24:
 YY_RULE_SETUP
 #line 132 "lexer.l"
 { 
-    fprintf(yyout,"%d(%d): %s (PLUS)\n", yylineno,column_number,yytext); column_number+=yyleng; return PLUS;
+    column_number+=yyleng; return PLUS;
 }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
 #line 135 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (MINUS)\n", yylineno,column_number,yytext); column_number+=yyleng; return MINUS;
+    column_number+=yyleng; return MINUS;
 }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
 #line 138 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (MULT)\n", yylineno,column_number,yytext); column_number+=yyleng; return MULT;
+    column_number+=yyleng; return MULT;
 }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
 #line 141 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (DIV)\n", yylineno,column_number,yytext); column_number+=yyleng; return DIV;
+    column_number+=yyleng; return DIV;
 }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
 #line 144 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (MOD)\n", yylineno,column_number,yytext); column_number+=yyleng; return MOD;
+    column_number+=yyleng; return MOD;
 }
 	YY_BREAK
 /* Atribuição */
@@ -1054,7 +1054,7 @@ case 29:
 YY_RULE_SETUP
 #line 149 "lexer.l"
 {
-    fprintf(yyout,"%d(%d): %s (ASSIGN)\n", yylineno,column_number,yytext); column_number+=yyleng; return ASSIGN;
+    column_number+=yyleng; return ASSIGN;
 }
 	YY_BREAK
 /* Erro léxico */

@@ -78,8 +78,7 @@ extern int yydebug;
     LPAREN = 279,                  /* LPAREN  */
     RPAREN = 280,                  /* RPAREN  */
     LBRACE = 281,                  /* LBRACE  */
-    RBRACE = 282,                  /* RBRACE  */
-    UMINUS = 283                   /* UMINUS  */
+    RBRACE = 282                   /* RBRACE  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

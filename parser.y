@@ -15,6 +15,9 @@ extern int yyleng;
 /* Função de erro exigida pelo Bison */
 void yyerror(const char *s);
 
+/* Quantidade de erros sintáticos encontrados */
+int syntax_errors = 0;
+
 /* Tabela de símbolos (definida no lexer) */
 void exibir_tabela_simbolos(void);
 %}
@@ -43,7 +46,7 @@ program:
 /* Declarações de variáveis (permite vazio) */
 declarations:
     declarations declaration
-    | %empty
+    | /* vazio */
     ;
 
 /* Exemplo: int x, y; */
@@ -57,19 +60,21 @@ id_list:
     | id_list COMMA ID
     ;
 
-/* Bloco de comandos (permite vazio) */
+/* Lista de comandos (permite vazio) */
+/* Recuperação de erro: descarta até o próximo ";" */
 statements:
     statements statement
-    | %empty
+    | statements error SEMI { yyerrok; }
+    | /* vazio */
     ;
 
-/* Um comando é casado ou aberto */
+/* Comando casado ou aberto (resolve o dangling else) */
 statement:
     matched_stmt
     | open_stmt
     ;
 
-/* Comandos que não terminam com outro comando */
+/* Comandos simples */
 other_stmt:
     assign_stmt
     | block_stmt
@@ -77,7 +82,7 @@ other_stmt:
     | read_stmt
     ;
 
-/* Escopos aninhados delimitados por chaves */
+/* Bloco entre chaves */
 block_stmt:
     LBRACE statements RBRACE
     ;
@@ -101,45 +106,58 @@ open_stmt:
     | WHILE LPAREN expr RPAREN open_stmt
     ;
 
-
-/* Chamadas de funções predefinidas de E/S */
+/* Funções de E/S */
 print_stmt:
     PRINT LPAREN expr RPAREN SEMI
     ;
 
+/* O read só aceita identificador */
 read_stmt:
     READ LPAREN ID RPAREN SEMI
     ;
 
-/* Expressões aritméticas, relacionais e lógicas */
+/* Expressões: um nível por precedência, do menor para o maior */
+/* OU lógico */
 expr:
     expr OR and_expr
     | and_expr
     ;
+
+/* E lógico */
 and_expr:
     and_expr AND relop_expr
     | relop_expr
     ;
+
+/* Relacionais */
 relop_expr:
     relop_expr RELOP add_expr
     | add_expr
     ;
+
+/* Soma e subtração */
 add_expr:
     add_expr PLUS mult_expr
     | add_expr MINUS mult_expr
     | mult_expr
     ;
+
+/* Multiplicação, divisão e resto */
 mult_expr:
     mult_expr MULT unary_expr
     | mult_expr DIV unary_expr
     | mult_expr MOD unary_expr
     | unary_expr
     ;
+
+/* Unários (! e menos unário) */
 unary_expr:
     NOT unary_expr
     | MINUS unary_expr
     | factor
     ;
+
+/* Parênteses, identificadores e números */
 factor:
     LPAREN expr RPAREN
     | ID
@@ -151,13 +169,14 @@ factor:
 %%
 /*--------------------------- Funções Auxiliares ---------------------------*/
 
-/* Reporta erros sintáticos com linha e coluna conforme exigência do enunciado */
+/* Reporta erro sintático com linha e coluna */
 void yyerror(const char *s) {
+    syntax_errors++;
     if (yytext[0] == '\0') {
-        fprintf(yyout, "Syntax Error na linha %d, coluna %d: %s (fim do arquivo)\n",
+        fprintf(yyout, "Syntax Error on line %d, column %d: %s (end of file)\n",
                 yylineno, column_number, s);
     } else {
-        fprintf(yyout, "Syntax Error na linha %d, coluna %d: %s (proximo a '%s')\n",
+        fprintf(yyout, "Syntax Error on line %d, column %d: %s (near '%s')\n",
                 yylineno, column_number - yyleng, s, yytext);
     }
 }
@@ -165,7 +184,11 @@ void yyerror(const char *s) {
 int main(int argc, char *argv[]){
     yyin = fopen(argv[1], "r");
     yyout=stdout;
-    yyparse();
+
+    /* Só mostra sucesso se não houve erro sintático */
+    if (yyparse() == 0 && syntax_errors == 0) {
+        fprintf(yyout, "Syntactic analysis completed successfully\n");
+    }
     exibir_tabela_simbolos();
     fclose(yyin);
     return 0;

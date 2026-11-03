@@ -34,10 +34,10 @@ other .
 %}
     /* Números */
 {int_number} { 
-    fprintf(yyout,"%d(%d): %s (NUMBER)\n", yylineno,column_number,yytext); column_number+=yyleng; return NUM_INT;
+    column_number+=yyleng; return NUM_INT;
 }
 {float_number} { 
-    fprintf(yyout,"%d(%d): %s (NUMBER)\n", yylineno,column_number,yytext); column_number+=yyleng; return NUM_FLOAT;
+    column_number+=yyleng; return NUM_FLOAT;
 }
 
     /* Ignora os comentários */
@@ -64,89 +64,89 @@ other .
 
     /* Palavras reservadas */
 "if" { 
-    fprintf(yyout,"%d(%d): %s (IF)\n", yylineno,column_number,yytext); column_number+=yyleng; return IF;
+    column_number+=yyleng; return IF;
 }
 "else" {
-    fprintf(yyout,"%d(%d): %s (ELSE)\n", yylineno,column_number,yytext); column_number+=yyleng; return ELSE;
+    column_number+=yyleng; return ELSE;
 }
 "while" {
-    fprintf(yyout,"%d(%d): %s (WHILE)\n", yylineno,column_number,yytext); column_number+=yyleng; return WHILE;
+    column_number+=yyleng; return WHILE;
 }
 "print" {
-    fprintf(yyout,"%d(%d): %s (PRINT)\n", yylineno,column_number,yytext); column_number+=yyleng; return PRINT;
+    column_number+=yyleng; return PRINT;
 }
 "read" {
-    fprintf(yyout,"%d(%d): %s (READ)\n", yylineno,column_number,yytext); column_number+=yyleng; return READ;
+    column_number+=yyleng; return READ;
 }
 
     /* Tipos*/
 "int"|"float" {
-    fprintf(yyout,"%d(%d): %s (TYPE)\n", yylineno,column_number,yytext); column_number+=yyleng; return TYPE;
+    column_number+=yyleng; return TYPE;
 }
 
     /* Identificadores */
 {id} { 
     inserir_simbolo(yytext);
-    fprintf(yyout,"%d(%d): %s (ID)\n", yylineno,column_number,yytext); column_number+=yyleng; return ID;
+    column_number+=yyleng; return ID;
 }
 
     /* Operadores relacionais */
 "<="|"!="|"<"|">="|">"|"==" { 
-    fprintf(yyout,"%d(%d): %s (RELOP)\n", yylineno,column_number,yytext); column_number+=yyleng; return RELOP;
+    column_number+=yyleng; return RELOP;
 }
 
     /* Pontuação */
 ";" { 
-    fprintf(yyout,"%d(%d): %s (SEMICOLON)\n", yylineno,column_number,yytext); column_number+=yyleng; return SEMI;
+    column_number+=yyleng; return SEMI;
 }
 "," {
-    fprintf(yyout,"%d(%d): %s (COMMA)\n", yylineno,column_number,yytext); column_number+=yyleng; return COMMA;
+    column_number+=yyleng; return COMMA;
 }
 "(" {
-    fprintf(yyout,"%d(%d): %s (LPAREN)\n", yylineno,column_number,yytext); column_number+=yyleng; return LPAREN;
+    column_number+=yyleng; return LPAREN;
 }
 ")" {
-    fprintf(yyout,"%d(%d): %s (RPAREN)\n", yylineno,column_number,yytext); column_number+=yyleng; return RPAREN;
+    column_number+=yyleng; return RPAREN;
 }
 "{" {
-    fprintf(yyout,"%d(%d): %s (LBRACE)\n", yylineno,column_number,yytext); column_number+=yyleng; return LBRACE;
+    column_number+=yyleng; return LBRACE;
 }
 "}" {
-    fprintf(yyout,"%d(%d): %s (RBRACE)\n", yylineno,column_number,yytext); column_number+=yyleng; return RBRACE;
+    column_number+=yyleng; return RBRACE;
 }
 
     /* Operadores Lógicos */
 "&&" { 
-    fprintf(yyout,"%d(%d): %s (AND)\n", yylineno,column_number,yytext); column_number+=yyleng; return AND;
+    column_number+=yyleng; return AND;
 }
 "||" {
-    fprintf(yyout,"%d(%d): %s (OR)\n", yylineno,column_number,yytext); column_number+=yyleng; return OR;
+    column_number+=yyleng; return OR;
 }
 "!" {
-    fprintf(yyout,"%d(%d): %s (NOT)\n", yylineno,column_number,yytext); column_number+=yyleng; return NOT;
+    column_number+=yyleng; return NOT;
 }
 
 
     /* Operadores aritméticos */
 "+" { 
-    fprintf(yyout,"%d(%d): %s (PLUS)\n", yylineno,column_number,yytext); column_number+=yyleng; return PLUS;
+    column_number+=yyleng; return PLUS;
 }
 "-" {
-    fprintf(yyout,"%d(%d): %s (MINUS)\n", yylineno,column_number,yytext); column_number+=yyleng; return MINUS;
+    column_number+=yyleng; return MINUS;
 }
 "*" {
-    fprintf(yyout,"%d(%d): %s (MULT)\n", yylineno,column_number,yytext); column_number+=yyleng; return MULT;
+    column_number+=yyleng; return MULT;
 }
 "/" {
-    fprintf(yyout,"%d(%d): %s (DIV)\n", yylineno,column_number,yytext); column_number+=yyleng; return DIV;
+    column_number+=yyleng; return DIV;
 }
 "%" {
-    fprintf(yyout,"%d(%d): %s (MOD)\n", yylineno,column_number,yytext); column_number+=yyleng; return MOD;
+    column_number+=yyleng; return MOD;
 }
 
     /* Atribuição */
 "=" {
-    fprintf(yyout,"%d(%d): %s (ASSIGN)\n", yylineno,column_number,yytext); column_number+=yyleng; return ASSIGN;
+    column_number+=yyleng; return ASSIGN;
 }
 
     /* Erro léxico */
