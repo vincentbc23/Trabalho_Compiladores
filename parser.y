@@ -22,15 +22,25 @@ int syntax_errors = 0;
 void exibir_tabela_simbolos(void);
 %}
 
+/* Valores que o lexer passa junto com o token */
+%union {
+    int ival;
+    float fval;
+    char *sval;
+}
+
 /*--------------------------- Declaração de Tokens ---------------------------*/
 /* Palavras-chave */
-%token IF ELSE WHILE PRINT READ TYPE
+%token IF ELSE WHILE PRINT READ
+%token <sval> TYPE
 
 /* Identificadores e Literais numéricos */
-%token ID NUM_INT NUM_FLOAT
+%token <sval> ID
+%token <ival> NUM_INT
+%token <fval> NUM_FLOAT
 
 /* Operadores e Pontuação */
-%token RELOP
+%token <sval> RELOP
 %token PLUS MINUS MULT DIV MOD ASSIGN
 %token AND OR NOT
 %token SEMI COMMA LPAREN RPAREN LBRACE RBRACE
@@ -61,10 +71,11 @@ id_list:
     ;
 
 /* Lista de comandos (permite vazio) */
-/* Recuperação de erro: descarta até o próximo ";" */
+/* Recuperação de erro: descarta até o próximo ";" ou bloco */
 statements:
     statements statement
     | statements error SEMI { yyerrok; }
+    | statements error block_stmt { yyerrok; }
     | /* vazio */
     ;
 
@@ -82,9 +93,9 @@ other_stmt:
     | read_stmt
     ;
 
-/* Bloco entre chaves */
+/* Bloco entre chaves, com declarações no início */
 block_stmt:
-    LBRACE statements RBRACE
+    LBRACE declarations statements RBRACE
     ;
 
 /* Atribuição */

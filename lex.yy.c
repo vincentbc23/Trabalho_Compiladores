@@ -531,6 +531,7 @@ char *yytext;
     /* Definições */
     #include<stdio.h>
     #include<string.h>
+    #include<stdlib.h>
     #include "parser.tab.h"
 
     int column_number = 1;
@@ -542,10 +543,10 @@ char *yytext;
     void inserir_simbolo(char *lexema);
     void exibir_tabela_simbolos(void);
 
-#line 545 "lex.yy.c"
-#line 20 "lexer.l"
+#line 546 "lex.yy.c"
+#line 21 "lexer.l"
     /* Definições de padrões */
-#line 548 "lex.yy.c"
+#line 549 "lex.yy.c"
 
 #define INITIAL 0
 
@@ -762,13 +763,13 @@ YY_DECL
 		}
 
 	{
-#line 32 "lexer.l"
+#line 33 "lexer.l"
 
 
     /* Regras */
 
     /* Números */
-#line 771 "lex.yy.c"
+#line 772 "lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -837,22 +838,24 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 37 "lexer.l"
+#line 38 "lexer.l"
 { 
+    yylval.ival = atoi(yytext);
     column_number+=yyleng; return NUM_INT;
 }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 40 "lexer.l"
+#line 42 "lexer.l"
 { 
+    yylval.fval = atof(yytext);
     column_number+=yyleng; return NUM_FLOAT;
 }
 	YY_BREAK
 /* Ignora os comentários */
 case 3:
 YY_RULE_SETUP
-#line 45 "lexer.l"
+#line 48 "lexer.l"
 { 
 
 }
@@ -860,7 +863,7 @@ YY_RULE_SETUP
 case 4:
 /* rule 4 can match eol */
 YY_RULE_SETUP
-#line 48 "lexer.l"
+#line 51 "lexer.l"
 {
     for (int i = 0; i < yyleng; i++) {
         if (yytext[i] == '\n') {
@@ -875,14 +878,14 @@ YY_RULE_SETUP
 case 5:
 /* rule 5 can match eol */
 YY_RULE_SETUP
-#line 59 "lexer.l"
+#line 62 "lexer.l"
 { 
     column_number = 1; 
 }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 62 "lexer.l"
+#line 65 "lexer.l"
 {
     column_number += yyleng; 
 }
@@ -890,35 +893,35 @@ YY_RULE_SETUP
 /* Palavras reservadas */
 case 7:
 YY_RULE_SETUP
-#line 67 "lexer.l"
+#line 70 "lexer.l"
 { 
     column_number+=yyleng; return IF;
 }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 70 "lexer.l"
+#line 73 "lexer.l"
 {
     column_number+=yyleng; return ELSE;
 }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 73 "lexer.l"
+#line 76 "lexer.l"
 {
     column_number+=yyleng; return WHILE;
 }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 76 "lexer.l"
+#line 79 "lexer.l"
 {
     column_number+=yyleng; return PRINT;
 }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 79 "lexer.l"
+#line 82 "lexer.l"
 {
     column_number+=yyleng; return READ;
 }
@@ -926,67 +929,70 @@ YY_RULE_SETUP
 /* Tipos*/
 case 12:
 YY_RULE_SETUP
-#line 84 "lexer.l"
+#line 87 "lexer.l"
 {
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return TYPE;
 }
 	YY_BREAK
 /* Identificadores */
 case 13:
 YY_RULE_SETUP
-#line 89 "lexer.l"
+#line 93 "lexer.l"
 { 
     inserir_simbolo(yytext);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return ID;
 }
 	YY_BREAK
 /* Operadores relacionais */
 case 14:
 YY_RULE_SETUP
-#line 95 "lexer.l"
+#line 100 "lexer.l"
 { 
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return RELOP;
 }
 	YY_BREAK
 /* Pontuação */
 case 15:
 YY_RULE_SETUP
-#line 100 "lexer.l"
+#line 106 "lexer.l"
 { 
     column_number+=yyleng; return SEMI;
 }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 103 "lexer.l"
+#line 109 "lexer.l"
 {
     column_number+=yyleng; return COMMA;
 }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 106 "lexer.l"
+#line 112 "lexer.l"
 {
     column_number+=yyleng; return LPAREN;
 }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 109 "lexer.l"
+#line 115 "lexer.l"
 {
     column_number+=yyleng; return RPAREN;
 }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 112 "lexer.l"
+#line 118 "lexer.l"
 {
     column_number+=yyleng; return LBRACE;
 }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 115 "lexer.l"
+#line 121 "lexer.l"
 {
     column_number+=yyleng; return RBRACE;
 }
@@ -994,21 +1000,21 @@ YY_RULE_SETUP
 /* Operadores Lógicos */
 case 21:
 YY_RULE_SETUP
-#line 120 "lexer.l"
+#line 126 "lexer.l"
 { 
     column_number+=yyleng; return AND;
 }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 123 "lexer.l"
+#line 129 "lexer.l"
 {
     column_number+=yyleng; return OR;
 }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 126 "lexer.l"
+#line 132 "lexer.l"
 {
     column_number+=yyleng; return NOT;
 }
@@ -1016,35 +1022,35 @@ YY_RULE_SETUP
 /* Operadores aritméticos */
 case 24:
 YY_RULE_SETUP
-#line 132 "lexer.l"
+#line 138 "lexer.l"
 { 
     column_number+=yyleng; return PLUS;
 }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 135 "lexer.l"
+#line 141 "lexer.l"
 {
     column_number+=yyleng; return MINUS;
 }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 138 "lexer.l"
+#line 144 "lexer.l"
 {
     column_number+=yyleng; return MULT;
 }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 141 "lexer.l"
+#line 147 "lexer.l"
 {
     column_number+=yyleng; return DIV;
 }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 144 "lexer.l"
+#line 150 "lexer.l"
 {
     column_number+=yyleng; return MOD;
 }
@@ -1052,7 +1058,7 @@ YY_RULE_SETUP
 /* Atribuição */
 case 29:
 YY_RULE_SETUP
-#line 149 "lexer.l"
+#line 155 "lexer.l"
 {
     column_number+=yyleng; return ASSIGN;
 }
@@ -1061,7 +1067,7 @@ YY_RULE_SETUP
 case 30:
 /* rule 30 can match eol */
 YY_RULE_SETUP
-#line 154 "lexer.l"
+#line 160 "lexer.l"
 {
     int linha_inicio = yylineno;
     for (int i = 0; i < yyleng; i++) {
@@ -1072,7 +1078,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 162 "lexer.l"
+#line 168 "lexer.l"
 {
     fprintf(yyout, "Lexical error on line %d and column %d. Unopened comment\n", yylineno, column_number);
     column_number+=yyleng;
@@ -1080,7 +1086,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 166 "lexer.l"
+#line 172 "lexer.l"
 { 
     fprintf(yyout, "Lexical error on line %d and column %d. Input -> \"%s\"\n", yylineno, column_number, yytext);
     column_number+=yyleng;
@@ -1088,10 +1094,10 @@ YY_RULE_SETUP
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 172 "lexer.l"
+#line 178 "lexer.l"
 ECHO;
 	YY_BREAK
-#line 1094 "lex.yy.c"
+#line 1100 "lex.yy.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -2108,7 +2114,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 172 "lexer.l"
+#line 178 "lexer.l"
 
 /* Insere um identificador na tabela de símbolos */
 void inserir_simbolo(char *lexema){

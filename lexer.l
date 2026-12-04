@@ -4,6 +4,7 @@
     /* Definições */
     #include<stdio.h>
     #include<string.h>
+    #include<stdlib.h>
     #include "parser.tab.h"
 
     int column_number = 1;
@@ -34,9 +35,11 @@ other .
 %}
     /* Números */
 {int_number} { 
+    yylval.ival = atoi(yytext);
     column_number+=yyleng; return NUM_INT;
 }
 {float_number} { 
+    yylval.fval = atof(yytext);
     column_number+=yyleng; return NUM_FLOAT;
 }
 
@@ -81,17 +84,20 @@ other .
 
     /* Tipos*/
 "int"|"float" {
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return TYPE;
 }
 
     /* Identificadores */
 {id} { 
     inserir_simbolo(yytext);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return ID;
 }
 
     /* Operadores relacionais */
 "<="|"!="|"<"|">="|">"|"==" { 
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return RELOP;
 }
 

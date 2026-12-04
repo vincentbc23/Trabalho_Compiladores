@@ -1,0 +1,52 @@
+MUDANCAS DA ETAPA 2 PARA A ETAPA 3 (para o relatorio)
+
+Correcoes do dossie da Etapa 2 (grupo3-1.pdf, nota 8,50)
+
+1. Erro em cascata na recuperacao (-0,50)
+- Antes: so havia "statements error SEMI". Em "if (a > b { x = 1; }" o erro
+  real (coluna 11) era reportado, mas a recuperacao descartava o "{" junto
+  ate o ";" e o "}" que sobrava gerava um segundo erro falso (coluna 20).
+- Agora: "statements error block_stmt { yyerrok; }" -> a recuperacao tambem
+  sincroniza num bloco inteiro, entao as chaves continuam balanceadas e so
+  o erro real e reportado. Mesma tecnica do Exemplo 03 da apostila.
+- Limitacao que continua: se falta um ";", o comando seguinte e descartado
+  junto e um erro nele nao e reportado.
+- Status: APLICADO no parser.y (0 conflitos; so o erro real e reportado).
+
+2. Decisoes sem justificativa no relatorio (-1,00)
+- "int x = 5;" nao e aceito (diferenca em relacao ao C nao documentada).
+- Declaracoes so no inicio do programa (nunca dentro de blocos), sem
+  justificativa.
+- Os seis relacionais no mesmo nivel de precedencia, sem justificativa
+  (em C, == e != ficam abaixo de < <= > >=).
+- Status:
+  * Declaracoes dentro de blocos: APLICADO. block_stmt agora e
+    LBRACE declarations statements RBRACE (declaracoes no inicio do bloco,
+    igual ao inicio do programa). Mesma forma da gramatica de blocos da
+    apostila (Aula 15, Figura 2.38 do Aho: block -> '{' decls stmts '}').
+    Necessario porque a Etapa 3 pede escopos aninhados em { } e erro de
+    redeclaracao no mesmo escopo. Declaracao depois de um comando dentro
+    do bloco continua sendo erro sintatico.
+  * "int x = 5;": A DECIDIR (justificar no relatorio ou implementar).
+  * Relacionais no mesmo nivel: A DECIDIR (justificar no relatorio ou
+    separar == != abaixo de < <= > >=, o que exige tokens diferentes no
+    lexer).
+  * Seja qual for a escolha, descrever e justificar no relatorio da Etapa 3.
+
+3. Observacao sem desconto
+- Nenhum valor chega ao parser (sem yylval/%union) e TYPE nao diz se e int
+  ou float. A Etapa 3 precisa do lexema dos IDs e do tipo das constantes.
+- Status: APLICADO. %union { int ival; float fval; char *sval; } no
+  parser.y (como no types.y da apostila, Aula 16) e o lexer preenche yylval:
+  * NUM_INT  -> yylval.ival = atoi(yytext)  (como no Exemplo 01)
+  * NUM_FLOAT -> yylval.fval = atof(yytext)
+  * ID, TYPE -> yylval.sval = strdup(yytext) (nome da variavel / "int" ou "float")
+  * RELOP    -> yylval.sval = strdup(yytext) (qual operador; a apostila,
+    Aula 12, usa yylval para dizer qual relacional veio no RELOP)
+- Obs.: strdup copia o lexema porque o yytext e sobrescrito no proximo token.
+
+4. Testes da base (feitos)
+- programa.txt: saida identica a da Etapa 2.
+- Declaracoes em blocos aninhados e no corpo do while: aceitas.
+- "if (a > b { x = 1; }": so 1 erro (coluna 11).
+- Valores chegando no parser: TYPE=float, ID=y, INT=12, RELOP=>=, FLOAT=3.75.
