@@ -1,0 +1,207 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{fvextra}
+
+% Evita que trechos em \texttt longos vazem para a outra coluna
+\setlength{\emergencystretch}{2em}
+% Não estica os espaços entre seções para encher a coluna
+\raggedbottom
+
+\settopmatter{printacmref=false,printfolios=false}
+\renewcommand{\shortauthors}{Collares e Rodrigues}
+
+\title{Analisador sintático e semântico de uma mini linguagem}
+\subtitle{GCC130 -- Compiladores: relatório da terceira etapa}
+
+\author{Vincent Biazotti Collares}
+\affiliation{
+    \institution{Universidade Federal de Lavras}
+    \city{Lavras}
+    \state{Minas Gerais}
+    \country{Brasil}
+}
+\email{vincent.collares@estudante.ufla.br}
+
+\author{Leonardo Elias Rodrigues}
+\affiliation{
+    \institution{Universidade Federal de Lavras}
+    \city{Lavras}
+    \state{Minas Gerais}
+    \country{Brasil}
+}
+\email{leonardo.rodrigues4@estudante.ufla.br}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\section{Mudanças em relação à Etapa 1}
+
+\textbf{Comentário não fechado.} \emph{Antes:} a regra \texttt{"/*"}
+reportava o erro, mas o restante do arquivo continuava gerando tokens.
+\emph{Agora:} \texttt{unclosedComment} consome o fluxo até o fim do
+arquivo e reporta a posição de início do comentário.
+
+\textbf{Integração.} \emph{Antes:} o lexer só imprimia os tokens e a
+\texttt{main} chamava \texttt{yylex()}. \emph{Agora:} cada regra retorna o
+token declarado no \texttt{parser.y} (via \texttt{parser.tab.h}), e a
+\texttt{main}, no \texttt{parser.y}, chama \texttt{yyparse()}. A listagem
+de tokens foi removida da saída; a tabela de símbolos foi mantida.
+
+\textbf{Números.} \emph{Antes:} um único token \texttt{NUMBER} para
+inteiros e decimais, cujo padrão incluía o sinal (\texttt{-[1-9]}); com
+isso, \texttt{x-1} virava \texttt{x} e \texttt{-1} e gerava erro
+sintático. \emph{Agora:} o token foi dividido em \texttt{NUM\_INT}
+(\texttt{\{digit\}+}) e \texttt{NUM\_FLOAT}
+(\texttt{\{digit\}+\textbackslash.\{digit\}+}), ambos sempre
+positivos, e o \texttt{-} é sempre \texttt{MINUS}; o negativo é o menos
+unário. Assim, \texttt{-15} vira \texttt{MINUS} e \texttt{NUM\_INT}, e
+\texttt{-0} passa a ser válido.
+
+\section{Gramática e decisões de projeto}
+
+Um programa é uma lista de declarações (\texttt{int x, y;}) seguida de
+comandos; declarações também podem aparecer no início dos blocos.
+Declarar após um comando é erro. Os comandos são atribuição,
+\texttt{if}/\texttt{else},
+\texttt{while}, bloco \texttt{\{ \}} e as funções de E/S
+\texttt{print(expr);} e \texttt{read(id);} (o \texttt{read} exige um
+identificador como destino). A BNF está no Apêndice~\ref{bnf}.
+
+\section{Ambiguidades}
+
+A gramática não é ambígua e não usa declarações de precedência do Bison.
+
+\textbf{Expressões.} Cada nível de precedência é um não terminal, do menor
+ao maior: \texttt{||}, \texttt{\&\&}, \texttt{RELOP}, \texttt{+ -},
+\texttt{* / \%}, unários (\texttt{! -}) e operandos. A recursão à esquerda
+faz os binários associarem à esquerda: \texttt{a+b*c} é
+\texttt{a+(b*c)}, \texttt{a-b-c} é \texttt{(a-b)-c} e \texttt{!a==b} é
+\texttt{(!a)==b}.
+
+\textbf{Menos unário e binário.} O \texttt{-} só é binário após um
+\texttt{add\_expr} e só é unário no início de um \texttt{unary\_expr}:
+\texttt{x-1} é subtração e \texttt{-a*b} é \texttt{(-a)*b}.
+
+\textbf{Dangling else.} Comandos são casados (todo \texttt{if} tem
+\texttt{else}) ou abertos. Entre \texttt{if} e \texttt{else} só cabe um
+comando casado, então o \texttt{else} fica com o \texttt{if} mais próximo.
+O \texttt{while} é casado ou aberto conforme o seu corpo.
+
+\section{Tratamento de erros}
+
+O \texttt{yyerror} imprime \texttt{Syntax Error on line L, column C} e o
+token encontrado. Como o lexer soma \texttt{yyleng} antes do
+\texttt{return}, a coluna é \texttt{column\_number - yyleng} (início do
+token); no fim do arquivo (\texttt{yytext} vazio) a mensagem indica
+\texttt{(end of file)}. Para reportar vários erros, há recuperação em modo
+pânico: as regras \texttt{statements error SEMI} e
+\texttt{statements error block\_stmt} sincronizam no próximo \texttt{;}
+ou bloco, e \texttt{yyerrok} retoma a análise, inclusive dentro de blocos.
+Como limitação, se falta um \texttt{;}, o comando seguinte é descartado
+junto e um erro nele não é reportado. Erros léxicos são reportados e o
+caractere é descartado. A mensagem
+\texttt{Syntactic analysis completed successfully} só aparece se nenhum
+erro sintático for encontrado.
+
+\section{Análise semântica}
+
+\textbf{Símbolos, escopos e erros.} Tabela-pilha no \texttt{parser.y} (até
+1000 entradas de nome, tipo e nível): busca a declaração mais interna,
+rejeita duplicatas no escopo e permite ocultação. O global é 0; chaves
+abrem/fecham blocos (ao fechar, exibem e removem símbolos);
+\texttt{current\_type} associa tipos aos IDs. Erros de ID não declarado
+ou redeclarado, tipos inválidos e limite incluem linha e coluna; ID
+ausente recebe tipo \texttt{e} para evitar cascata. Em
+\texttt{\%}, indica-se o fim do operando direito. A regra
+\texttt{TYPE error SEMI \{ yyerrok; \}} recupera declarações inválidas no
+\texttt{;} e evita falso erro ao fechar o bloco.
+
+\textbf{Tipagem.} A tabela resume as regras; operações mistas promovem
+\texttt{int} para \texttt{float}.
+\begin{center}
+\scriptsize
+\begin{tabular}{p{0.19\columnwidth} p{0.27\columnwidth} p{0.40\columnwidth}}
+\textbf{Construção} & \textbf{Operandos} & \textbf{Resultado} \\
+\hline
+\texttt{+ - * /} & int/float & float se mistos; senão int \\
+\texttt{\%} & int & int; float: erro \\
+Relacionais/lógicos & int/float & int (0 ou 1) \\
+Menos unário & int/float & Tipo do operando \\
+\texttt{id = expr} & int=int; float=int/float &
+Promove int para float; float para int: erro \\
+\texttt{if}/\texttt{while}, \texttt{print} & int/float & -- \\
+\texttt{read(id)} & ID declarado & -- \\
+\end{tabular}
+\end{center}
+
+\section{Resultados e dificuldades}
+
+A gramática atual gera 98 estados LALR(1) \textbf{sem conflitos}. O
+\texttt{programa.txt} cobre as construções e termina com erros léxicos e
+sintáticos; trecho da saída:
+
+\begin{Verbatim}[fontsize=\scriptsize,breaklines]
+Lexical error on line 67 and column 11. Input -> "@"
+Lexical error on line 68 and column 1. Unopened comment
+Syntax Error on line 71, column 5: syntax error (near ';')
+Syntax Error on line 72, column 11: syntax error (near 'print')
+Syntax Error on line 74, column 1: syntax error (near 'x')
+Lexical error on line 81 and column 1. Unclosed comment
+Syntax Error on line 83, column 1: syntax error (end of file)
+\end{Verbatim}
+
+As dificuldades foram alinhar os tokens, rever o sinal negativo,
+encaixar o \texttt{while}, acertar a coluna do erro e implementar
+escopos e verificações de tipos.
+
+\clearpage
+\appendix
+\section{Gramática em BNF}\label{bnf}
+
+\begin{Verbatim}[fontsize=\footnotesize]
+<program>      ::= <declarations> <statements>
+<declarations> ::= <declarations> <declaration> | <vazio>
+<declaration>  ::= TYPE <id_list> ";"
+<id_list>      ::= ID | <id_list> "," ID
+<statements>   ::= <statements> <statement> | <vazio>
+<statement>    ::= <matched_stmt> | <open_stmt>
+<matched_stmt> ::= "if" "(" <expr> ")" <matched_stmt>
+                     "else" <matched_stmt>
+                 | "while" "(" <expr> ")" <matched_stmt>
+                 | <other_stmt>
+<open_stmt>    ::= "if" "(" <expr> ")" <statement>
+                 | "if" "(" <expr> ")" <matched_stmt>
+                     "else" <open_stmt>
+                 | "while" "(" <expr> ")" <open_stmt>
+<other_stmt>   ::= <assign_stmt> | <block_stmt>
+                 | <print_stmt> | <read_stmt>
+<block_stmt>   ::= "{" <declarations> <statements> "}"
+<assign_stmt>  ::= ID "=" <expr> ";"
+<print_stmt>   ::= "print" "(" <expr> ")" ";"
+<read_stmt>    ::= "read" "(" ID ")" ";"
+<expr>         ::= <expr> "||" <and_expr> | <and_expr>
+<and_expr>     ::= <and_expr> "&&" <relop_expr>
+                 | <relop_expr>
+<relop_expr>   ::= <relop_expr> RELOP <add_expr>
+                 | <add_expr>
+<add_expr>     ::= <add_expr> "+" <mult_expr>
+                 | <add_expr> "-" <mult_expr>
+                 | <mult_expr>
+<mult_expr>    ::= <mult_expr> "*" <unary_expr>
+                 | <mult_expr> "/" <unary_expr>
+                 | <mult_expr> "%" <unary_expr>
+                 | <unary_expr>
+<unary_expr>   ::= "!" <unary_expr> | "-" <unary_expr>
+                 | <factor>
+<factor>       ::= "(" <expr> ")" | ID | NUM_INT | NUM_FLOAT
+TYPE           ::= "int" | "float"
+RELOP          ::= "<" | "<=" | ">" | ">=" | "==" | "!="
+\end{Verbatim}
+
+\end{document}
