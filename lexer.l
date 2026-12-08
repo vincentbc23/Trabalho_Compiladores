@@ -9,13 +9,6 @@
 
     int column_number = 1;
 
-    /* Tabela de símbolos */
-    char tabela_simbolos[1000][256];
-    int quantidade_simbolos = 0;
-
-    void inserir_simbolo(char *lexema);
-    void exibir_tabela_simbolos(void);
-
 %}
     /* Definições de padrões */
 digit [0-9]
@@ -39,7 +32,7 @@ other .
     column_number+=yyleng; return NUM_INT;
 }
 {float_number} { 
-    yylval.fval = atof(yytext);
+    sscanf(yytext, "%f", &yylval.fval);
     column_number+=yyleng; return NUM_FLOAT;
 }
 
@@ -90,7 +83,6 @@ other .
 
     /* Identificadores */
 {id} { 
-    inserir_simbolo(yytext);
     yylval.sval = strdup(yytext);
     column_number+=yyleng; return ID;
 }
@@ -173,32 +165,3 @@ other .
     column_number+=yyleng;
 }
 
-
-%%
-/* Insere um identificador na tabela de símbolos */
-void inserir_simbolo(char *lexema){
-    int i;
-    for(i = 0; i < quantidade_simbolos; i++){
-        if(strcmp(tabela_simbolos[i], lexema) == 0){
-
-            return;
-        }
-    }
-
-    if(quantidade_simbolos == 1000 || strlen(lexema) >= 256){
-        fprintf(yyout, "Symbol table limit on line %d and column %d. Input -> \"%s\"\n", yylineno, column_number, lexema);
-        return;
-    }
-    strcpy(tabela_simbolos[quantidade_simbolos], lexema);
-    quantidade_simbolos++;
-}
-
-/* Exibe a tabela de símbolos */
-void exibir_tabela_simbolos(void){
-    int i;
-    fprintf(yyout, "\nSymbol table\n");
-    fprintf(yyout, "Index | Lexeme\n");
-    for(i = 0; i < quantidade_simbolos; i++){
-        fprintf(yyout, "%d | %s\n", i, tabela_simbolos[i]);
-    }
-}

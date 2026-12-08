@@ -1,0 +1,9 @@
+int x, x;
+float y;
+k = 3;
+read(z);
+x = w + 2.5;
+x = 2.5;
+y = y % 2;
+{ int b; b = 1; }
+b = 2;

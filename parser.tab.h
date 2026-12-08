@@ -87,13 +87,16 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 26 "parser.y"
+#line 48 "parser.y"
 
     int ival;
     float fval;
     char *sval;
+    struct{
+        char type;
+    } atributo;
 
-#line 97 "parser.tab.h"
+#line 100 "parser.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

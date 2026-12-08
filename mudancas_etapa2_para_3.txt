@@ -50,3 +50,8 @@ Correcoes do dossie da Etapa 2 (grupo3-1.pdf, nota 8,50)
 - Declaracoes em blocos aninhados e no corpo do while: aceitas.
 - "if (a > b { x = 1; }": so 1 erro (coluna 11).
 - Valores chegando no parser: TYPE=float, ID=y, INT=12, RELOP=>=, FLOAT=3.75.
+
+
+
+
+***************** CONFERIR O USO DO strdup ******************
