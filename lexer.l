@@ -8,6 +8,7 @@
     #include "parser.tab.h"
 
     int column_number = 1;
+    int lexical_errors = 0;
 
 %}
     /* Definições de padrões */
@@ -28,11 +29,11 @@ other .
 %}
     /* Números */
 {int_number} { 
-    yylval.ival = atoi(yytext);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return NUM_INT;
 }
 {float_number} { 
-    sscanf(yytext, "%f", &yylval.fval);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return NUM_FLOAT;
 }
 
@@ -153,14 +154,17 @@ other .
     for (int i = 0; i < yyleng; i++) {
         if (yytext[i] == '\n') linha_inicio--;
     }
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Unclosed comment\n", linha_inicio, column_number);
 }
 
 "*/" {
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Unopened comment\n", yylineno, column_number);
     column_number+=yyleng;
 }
 {other} { 
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Input -> \"%s\"\n", yylineno, column_number, yytext);
     column_number+=yyleng;
 }

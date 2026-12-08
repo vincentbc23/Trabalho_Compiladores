@@ -533,11 +533,12 @@ char *yytext;
     #include "parser.tab.h"
 
     int column_number = 1;
+    int lexical_errors = 0;
 
-#line 537 "lex.yy.c"
-#line 14 "lexer.l"
+#line 538 "lex.yy.c"
+#line 15 "lexer.l"
     /* Definições de padrões */
-#line 540 "lex.yy.c"
+#line 541 "lex.yy.c"
 
 #define INITIAL 0
 
@@ -754,13 +755,13 @@ YY_DECL
 		}
 
 	{
-#line 26 "lexer.l"
+#line 27 "lexer.l"
 
 
     /* Regras */
 
     /* Números */
-#line 763 "lex.yy.c"
+#line 764 "lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -829,24 +830,24 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 31 "lexer.l"
+#line 32 "lexer.l"
 { 
-    yylval.ival = atoi(yytext);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return NUM_INT;
 }
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 35 "lexer.l"
+#line 36 "lexer.l"
 { 
-    sscanf(yytext, "%f", &yylval.fval);
+    yylval.sval = strdup(yytext);
     column_number+=yyleng; return NUM_FLOAT;
 }
 	YY_BREAK
 /* Ignora os comentários */
 case 3:
 YY_RULE_SETUP
-#line 41 "lexer.l"
+#line 42 "lexer.l"
 { 
 
 }
@@ -854,7 +855,7 @@ YY_RULE_SETUP
 case 4:
 /* rule 4 can match eol */
 YY_RULE_SETUP
-#line 44 "lexer.l"
+#line 45 "lexer.l"
 {
     for (int i = 0; i < yyleng; i++) {
         if (yytext[i] == '\n') {
@@ -869,14 +870,14 @@ YY_RULE_SETUP
 case 5:
 /* rule 5 can match eol */
 YY_RULE_SETUP
-#line 55 "lexer.l"
+#line 56 "lexer.l"
 { 
     column_number = 1; 
 }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 58 "lexer.l"
+#line 59 "lexer.l"
 {
     column_number += yyleng; 
 }
@@ -884,35 +885,35 @@ YY_RULE_SETUP
 /* Palavras reservadas */
 case 7:
 YY_RULE_SETUP
-#line 63 "lexer.l"
+#line 64 "lexer.l"
 { 
     column_number+=yyleng; return IF;
 }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 66 "lexer.l"
+#line 67 "lexer.l"
 {
     column_number+=yyleng; return ELSE;
 }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 69 "lexer.l"
+#line 70 "lexer.l"
 {
     column_number+=yyleng; return WHILE;
 }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 72 "lexer.l"
+#line 73 "lexer.l"
 {
     column_number+=yyleng; return PRINT;
 }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 75 "lexer.l"
+#line 76 "lexer.l"
 {
     column_number+=yyleng; return READ;
 }
@@ -920,7 +921,7 @@ YY_RULE_SETUP
 /* Tipos*/
 case 12:
 YY_RULE_SETUP
-#line 80 "lexer.l"
+#line 81 "lexer.l"
 {
     yylval.sval = strdup(yytext);
     column_number+=yyleng; return TYPE;
@@ -929,7 +930,7 @@ YY_RULE_SETUP
 /* Identificadores */
 case 13:
 YY_RULE_SETUP
-#line 86 "lexer.l"
+#line 87 "lexer.l"
 { 
     yylval.sval = strdup(yytext);
     column_number+=yyleng; return ID;
@@ -938,7 +939,7 @@ YY_RULE_SETUP
 /* Operadores relacionais */
 case 14:
 YY_RULE_SETUP
-#line 92 "lexer.l"
+#line 93 "lexer.l"
 { 
     yylval.sval = strdup(yytext);
     column_number+=yyleng; return RELOP;
@@ -947,42 +948,42 @@ YY_RULE_SETUP
 /* Pontuação */
 case 15:
 YY_RULE_SETUP
-#line 98 "lexer.l"
+#line 99 "lexer.l"
 { 
     column_number+=yyleng; return SEMI;
 }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 101 "lexer.l"
+#line 102 "lexer.l"
 {
     column_number+=yyleng; return COMMA;
 }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 104 "lexer.l"
+#line 105 "lexer.l"
 {
     column_number+=yyleng; return LPAREN;
 }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 107 "lexer.l"
+#line 108 "lexer.l"
 {
     column_number+=yyleng; return RPAREN;
 }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 110 "lexer.l"
+#line 111 "lexer.l"
 {
     column_number+=yyleng; return LBRACE;
 }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 113 "lexer.l"
+#line 114 "lexer.l"
 {
     column_number+=yyleng; return RBRACE;
 }
@@ -990,21 +991,21 @@ YY_RULE_SETUP
 /* Operadores Lógicos */
 case 21:
 YY_RULE_SETUP
-#line 118 "lexer.l"
+#line 119 "lexer.l"
 { 
     column_number+=yyleng; return AND;
 }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 121 "lexer.l"
+#line 122 "lexer.l"
 {
     column_number+=yyleng; return OR;
 }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 124 "lexer.l"
+#line 125 "lexer.l"
 {
     column_number+=yyleng; return NOT;
 }
@@ -1012,35 +1013,35 @@ YY_RULE_SETUP
 /* Operadores aritméticos */
 case 24:
 YY_RULE_SETUP
-#line 130 "lexer.l"
+#line 131 "lexer.l"
 { 
     column_number+=yyleng; return PLUS;
 }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 133 "lexer.l"
+#line 134 "lexer.l"
 {
     column_number+=yyleng; return MINUS;
 }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 136 "lexer.l"
+#line 137 "lexer.l"
 {
     column_number+=yyleng; return MULT;
 }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 139 "lexer.l"
+#line 140 "lexer.l"
 {
     column_number+=yyleng; return DIV;
 }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 142 "lexer.l"
+#line 143 "lexer.l"
 {
     column_number+=yyleng; return MOD;
 }
@@ -1048,7 +1049,7 @@ YY_RULE_SETUP
 /* Atribuição */
 case 29:
 YY_RULE_SETUP
-#line 147 "lexer.l"
+#line 148 "lexer.l"
 {
     column_number+=yyleng; return ASSIGN;
 }
@@ -1057,37 +1058,40 @@ YY_RULE_SETUP
 case 30:
 /* rule 30 can match eol */
 YY_RULE_SETUP
-#line 152 "lexer.l"
+#line 153 "lexer.l"
 {
     int linha_inicio = yylineno;
     for (int i = 0; i < yyleng; i++) {
         if (yytext[i] == '\n') linha_inicio--;
     }
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Unclosed comment\n", linha_inicio, column_number);
 }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 160 "lexer.l"
+#line 162 "lexer.l"
 {
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Unopened comment\n", yylineno, column_number);
     column_number+=yyleng;
 }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 164 "lexer.l"
+#line 167 "lexer.l"
 { 
+    lexical_errors++;
     fprintf(yyout, "Lexical error on line %d and column %d. Input -> \"%s\"\n", yylineno, column_number, yytext);
     column_number+=yyleng;
 }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 169 "lexer.l"
+#line 173 "lexer.l"
 ECHO;
 	YY_BREAK
-#line 1090 "lex.yy.c"
+#line 1094 "lex.yy.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -2104,4 +2108,4 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 169 "lexer.l"
+#line 173 "lexer.l"

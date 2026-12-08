@@ -36,22 +36,206 @@ Correcoes do dossie da Etapa 2 (grupo3-1.pdf, nota 8,50)
 3. Observacao sem desconto
 - Nenhum valor chega ao parser (sem yylval/%union) e TYPE nao diz se e int
   ou float. A Etapa 3 precisa do lexema dos IDs e do tipo das constantes.
-- Status: APLICADO. %union { int ival; float fval; char *sval; } no
-  parser.y (como no types.y da apostila, Aula 16) e o lexer preenche yylval:
-  * NUM_INT  -> yylval.ival = atoi(yytext)  (como no Exemplo 01)
-  * NUM_FLOAT -> yylval.fval = atof(yytext)
-  * ID, TYPE -> yylval.sval = strdup(yytext) (nome da variavel / "int" ou "float")
-  * RELOP    -> yylval.sval = strdup(yytext) (qual operador; a apostila,
-    Aula 12, usa yylval para dizer qual relacional veio no RELOP)
-- Obs.: strdup copia o lexema porque o yytext e sobrescrito no proximo token.
-
-4. Testes da base (feitos)
-- programa.txt: saida identica a da Etapa 2.
-- Declaracoes em blocos aninhados e no corpo do while: aceitas.
-- "if (a > b { x = 1; }": so 1 erro (coluna 11).
-- Valores chegando no parser: TYPE=float, ID=y, INT=12, RELOP=>=, FLOAT=3.75.
+- Status: APLICADO. %union { int ival; char *sval; struct { char type;
+  char *addr; } atributo; } (mesma ideia do types.y, slide 214).
+  * ID, TYPE, RELOP, NUM_INT e NUM_FLOAT -> yylval.sval = strdup(yytext)
+    (os numeros mandam o texto porque ele vira o endereco da constante no IR)
+  * ival guarda o numero dos rotulos do if/while
+  * atributo guarda o tipo e o endereco de cada expressao
+- strdup copia o lexema porque o yytext e sobrescrito no proximo token.
+  USO CONFERIDO: esta na apostila do monitor (p. 134, 138 e 141).
 
 
+ETAPA 3 - ANALISE SEMANTICA
+
+4. Tabela de simbolos e escopos (o relatorio pede)
+- Antes: tabela no lexer, global, so com os nomes. Agora: tabela no parser.y,
+  com nome, tipo e nivel de escopo. A do lexer foi removida.
+- Estrutura: vetor de structs usado como pilha (table, ate 1000 simbolos).
+  * insert: so olha o escopo atual; nome repetido nele -> erro
+  * search: do fim para o comeco, acha primeiro a variavel mais interna
+  * open_scope no "{": soma 1 no nivel
+  * close_scope no "}": mostra as variaveis do bloco, remove e subtrai 1
+- Nivel 0 = global. Mesmo nome em bloco interno e permitido (ocultacao).
+- O tipo da declaracao chega em cada ID pela global current_type (atributo
+  herdado, com acao no meio da regra).
+
+5. Tabela de regras de tipagem (o relatorio pede)
+    Construcao            Operandos       Resultado
+    + - * /               int, float      float se um for float; senao int
+    %                     int             int (float -> erro)
+    == != < <= > >=       int, float      int (0 ou 1)
+    && || !               int, float      int (0 ou 1)
+    - unario              int, float      o mesmo tipo
+    id = expr             int = int, float = float, float = int (promocao)
+                          int = float -> erro
+    condicao if/while     int, float      -
+    print(expr)           int, float      -
+    read(id)              id declarado    -
+
+6. Erros semanticos (todos com linha e coluna)
+- variavel nao declarada; redeclarada no mesmo escopo; % com float; float
+  atribuido a int; limite da tabela de simbolos.
+- Expressao com variavel nao declarada recebe o tipo 'e' (erro), para nao
+  gerar outros erros de tipo em cascata.
+- No %, a coluna aponta para o fim do operando da direita.
+
+7. Recuperacao de erro em declaracao (nova)
+- "declaration: TYPE error SEMI { yyerrok; }". Sem ela, "{ int ; x = 1; }"
+  gerava um erro falso no "}" e o escopo do bloco nao era fechado.
 
 
-***************** CONFERIR O USO DO strdup ******************
+ETAPA 3 - CODIGO DE TRES ENDERECOS
+
+8. Conjunto de instrucoes do IR (o relatorio pede)
+    x = y op z            op: + - * / % == != < <= > >= && ||
+    x = minus y           menos unario
+    x = not y             negacao logica
+    x = y                 copia
+    x = (float) y         conversao de int para float
+    goto L                desvio incondicional
+    ifFalse x goto L      desvio se x for falso (0)
+    L:                    rotulo
+    read x / print x      chamadas das funcoes predefinidas
+
+9. Como o codigo e gerado
+- Cada expressao carrega type e addr (variavel, constante ou temporario).
+- new_temp cria t1, t2...; new_label cria L1, L2...; gen guarda a instrucao.
+- widen gera a conversao int -> float quando os tipos sao diferentes.
+- As instrucoes ficam num vetor (ate 5000) e sao mostradas no final.
+
+10. Estrategia do if/else e do while (o relatorio pede)
+- A condicao e calculada como valor e testada com ifFalse.
+    if (E) S              if (E) S1 else S2        while (E) S
+      codigo de E           codigo de E            L1:
+      ifFalse E goto L1     ifFalse E goto L1        codigo de E
+      codigo de S           codigo de S1             ifFalse E goto L2
+    L1:                     goto L2                  codigo de S
+                          L1:                        goto L1
+                            codigo de S2           L2:
+                          L2:
+- O desvio tem que ser gerado entre a condicao e o corpo, entao o comeco de
+  cada comando virou uma regra separada, que guarda o numero do rotulo em $$.
+  Como os rotulos ficam na pilha do Bison, if e while aninhados funcionam.
+
+11. Mudanca na gramatica (atualizar a BNF)
+- Aceita os mesmos if/while da Etapa 2; so foi dividida:
+    if_cond      -> IF ( expr )
+    if_else      -> if_cond matched_stmt ELSE
+    while_begin  -> WHILE
+    while_cond   -> ( expr )
+    matched_stmt -> if_else matched_stmt
+                  | while_begin while_cond matched_stmt | other_stmt
+    open_stmt    -> if_cond statement | if_else open_stmt
+                  | while_begin while_cond open_stmt
+- Outras mudancas: block_stmt (item 2), declaration (item 7) e
+  statements -> statements error block_stmt (item 1).
+- Continua sem conflitos no Bison e sem regras de precedencia.
+
+12. TDS (o relatorio pede pelo menos uma) - sugestao
+    Producao              Regras semanticas
+    add -> add1 + mult    add.type = arith_type(add1.type, mult.type)
+                          a1 = widen(add1.addr, add1.type, add.type)
+                          a2 = widen(mult.addr, mult.type, add.type)
+                          add.addr = new_temp()
+                          gen(add.addr '=' a1 '+' a2)
+    factor -> id          factor.type = get_type(id)
+                          factor.addr = get_addr(id)
+    factor -> num_int     factor.type = int; factor.addr = num_int.lexval
+
+13. Exemplo de programa e IR (saida real do compilador; pode ir no apendice)
+    int i;
+    float s;
+    read(i);
+    s = 0;
+    while (i > 0) {
+        if (i % 2 == 0) s = s + i;
+        else { float i; i = 0.5; s = s - i; }
+        i = i - 1;
+    }
+    print(s);
+
+    read i
+    t1 = (float) 0
+    s = t1
+    L1:
+    t2 = i > 0
+    ifFalse t2 goto L2
+    t3 = i % 2
+    t4 = t3 == 0
+    ifFalse t4 goto L3
+    t5 = (float) i
+    t6 = s + t5
+    s = t6
+    goto L4
+    L3:
+    i.2 = 0.5
+    t7 = s - i.2
+    s = t7
+    L4:
+    t8 = i - 1
+    i = t8
+    goto L1
+    L2:
+    print s
+
+
+PARA O TEXTO DO RELATORIO
+
+14. Decisoes de projeto a justificar
+- float -> int na atribuicao e erro: perde informacao, e o estreitamento
+  deve ser explicito (slide 220); a linguagem nao tem cast.
+- O compilador continua depois de um erro semantico, para mostrar todos.
+- A tabela de cada escopo e mostrada quando ele fecha, porque as variaveis
+  sao removidas nesse momento.
+- && e || calculam sempre os dois lados (sem curto-circuito): e mais simples,
+  mas "x != 0 && 10 / x > 1" avalia a divisao mesmo com x = 0. A apostila do
+  monitor (p. 160) faz igual e pede para discutir no relatorio; o slide 224
+  fala em curto-circuito.
+- Variavel global aparece no IR so com o nome (x); a declarada dentro de um
+  bloco aparece como nome.escopo (x.1). Isso separa variaveis de mesmo nome
+  em blocos diferentes. A ideia vem dos subscritos do slide 191 (p. 135 do
+  monitor), que indicam o bloco da declaracao; a forma com "." e escolha
+  nossa. O "." nao pode aparecer num identificador.
+- Limitacao: uma variavel global chamada t1, t2... se confunde com o
+  temporario de mesmo nome, entao esses nomes devem ser evitados.
+- O IR so e mostrado sem erros lexicos, sintaticos e semanticos (confirmado
+  pelo professor no forum em 07/12/2026).
+- Sem otimizacao: cada operacao gera um temporario novo.
+- A DECIDIR: "int x = 5;" e precedencia dos relacionais (item 2).
+
+15. Dificuldades (ajustar com as suas palavras)
+- Coluna do erro: no fim da regra o lexer ja leu o ";", entao a verificacao
+  foi para uma acao logo depois do ID.
+- Acao no meio da regra conta como simbolo e muda o numero do $.
+- Gerar os desvios do if/while sem criar conflitos na gramatica.
+- Variaveis de mesmo nome em escopos diferentes no IR.
+
+16. Formato do relatorio
+- Corpo em no maximo 1 pagina (acmart sigconf). Programa de teste e IR podem
+  ir num apendice de no maximo 1 pagina (forum, 07/12/2026).
+
+
+RESPALDO (nao vai no relatorio)
+
+17. Onde esta cada recurso (slide = apostila do professor; p. = do monitor)
+- Tabela em pilha com escopos: slides 187, 189, 193-195; p. 141-143
+- Tipo herdado por global e acao no meio da regra: slides 179, 184; p. 143
+- %union com struct e %type: slide 214; p. 133 e 161
+- Tipo sintetizado, conversao e widen: slides 219-222; p. 139-140 e 153
+- Tipo de erro contra cascata: p. 142 e 144
+- addr, temporarios e gen: slides 217-218; p. 152 e 161
+- Instrucoes do IR: slides 203-204 e 219; p. 160 (read, print, not)
+- if/else e while: slides 225-228; p. 157 e 160-161
+- extern, strcmp, strdup, sprintf, strlen: p. 133, 141, 161
+- macro gen (#define com __VA_ARGS__ e do/while(0)): p. 141
+- O professor liberou o uso da apostila do monitor (topico TP, 07/12/2026).
+- strcpy: nao aparece nas apostilas, mas ja estava no lexer entregue antes.
+  Decisao: manter.
+- Citar a apostila do monitor nas referencias do relatorio.
+
+18. Falta fazer
+- Decidir "int x = 5;" e a precedencia dos relacionais.
+- Comentarios nas funcoes e variaveis novas.
+- programa.txt sem erros (para mostrar o IR) e outro arquivo com os erros.
+- Relatorio e zip.
