@@ -237,5 +237,5 @@ RESPALDO (nao vai no relatorio)
 18. Falta fazer
 - Decidir "int x = 5;" e a precedencia dos relacionais.
 - Comentarios nas funcoes e variaveis novas.
-- programa.txt sem erros (para mostrar o IR) e outro arquivo com os erros.
+- FEITO: programa.txt (sem erros, mostra o IR) e programa_erros.txt (com erros).
 - Relatorio e zip.

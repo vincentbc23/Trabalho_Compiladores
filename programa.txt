@@ -1,4 +1,4 @@
-// ===== Programa de teste: lexer + parser =====
+// ===== Programa de teste sem erros: mostra o codigo intermediario =====
 // comentario de linha (deve ser ignorado)
 
 /* Declaracoes: tipos int e float, uma ou varias variaveis */
@@ -63,20 +63,26 @@ if (x != 0) while (y < 5) y = y + 1; else print(y);
 { }
 { { print(media); } }
 
-// Erros lexicos (o parser continua: os caracteres sao descartados)
-y = x + 1 @ $;
-*/
+// conversao de int para float na atribuicao e na expressao
+media = x;
+media = x + taxa2;
+if (x < taxa2) print(media);
 
-// Erros sintaticos (o parser para no primeiro)
-x = ;
-if (x > 0 print(x);
-print(x)
-x = 2 * + ;
-read(x + 1);
-else x = 1;
-int z;
-while (x > 0) {
+// condicao pode ser qualquer expressao numerica
+if (media) print(1);
+while (contador) contador = contador - 1;
 
-// comentario nao fechado: consome o resto do arquivo
-/* daqui pra frente nada vira token
-x = 999;
+// escopos aninhados: o x de dentro esconde o x de fora
+x = 1;
+{
+    float x;
+    x = 2.5;
+    {
+        int x, z;
+        x = 3;
+        z = x + y;
+        print(z);
+    }
+    print(x);
+}
+print(x);
