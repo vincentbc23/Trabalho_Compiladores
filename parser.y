@@ -14,38 +14,60 @@ extern FILE *yyout;
 extern int yyleng;
 extern int lexical_errors;
 
+/* Cada variável tem nome, tipo e nível de escopo */
 typedef struct {
     char name[256];
     char type[7];
     int scope;
 } Symbol;
 
+/* Tabela usada como pilha: o escopo mais interno fica no final */
 Symbol table[1000];
 int symbols = 0;
+
+/* Escopo atual */
 int current_scope = 0;
+
+/* Tipo da declaração que está sendo lida */
 char current_type[7];
-int semantic_errors = 0;
-char code[5000][1000];   
-int code_lines = 0, temps = 1, labels = 1;
+
 void insert(char *name);
 int search(char *name);
 void open_scope(void);
 void close_scope(void);
+void show_scope(void);
+
+/* Quantidade de erros semânticos encontrados */
+int semantic_errors = 0;
+
+/* Tipos das expressões: 'i' (int), 'f' (float) e 'e' (erro) */
 void check_declared(char *name);
 char get_type(char *name);
 char arith_type(char a, char b);
-void show_scope(void);
+
+/* Instruções geradas, uma por posição */
+char code[5000][1000];   
+int code_lines = 0;
+
+/* Número do próximo temporário e do próximo rótulo */
+int temps = 1, labels = 1;
+
 /* Guarda uma instrução do código intermediário */
 #define gen(...) do { \
-    if (code_lines < 5000 && semantic_errors == 0) \
-        sprintf(code[code_lines++], __VA_ARGS__); \
-    } while (0)
+    if (code_lines < 5000 && semantic_errors == 0) { \
+        sprintf(code[code_lines], __VA_ARGS__); \
+        code_lines++; \
+    } \
+} while (0)
+
 char *new_temp(void);
 int new_label(void);
 char *get_addr(char *name);
 char *widen(char *addr, char from, char to);
 char *gen_binary(char *op, char *a1, char t1, char *a2, char t2);
 void show_code(void);
+
+/* Posição da variável que recebe a atribuição (usada na mensagem de erro) */
 int assign_line;
 int assign_column;
 
@@ -66,6 +88,7 @@ int syntax_errors = 0;
         char *addr;
     } atributo;
 }
+/* Expressões guardam tipo e endereço; if e while guardam o número do rótulo */
 %type <atributo> expr and_expr relop_expr add_expr mult_expr unary_expr factor
 %type <ival> if_cond if_else while_begin while_cond
 /*--------------------------- Declaração de Tokens ---------------------------*/
@@ -98,7 +121,7 @@ declarations:
     | /* vazio */
     ;
 
-/* Exemplo: int x, y; */
+/* Exemplo: int x, y; (guarda o tipo para usar na lista) */
 declaration:
     TYPE { strcpy(current_type, $1); } id_list SEMI 
     | TYPE error SEMI { yyerrok; }
@@ -138,7 +161,7 @@ block_stmt:
     LBRACE { open_scope(); } declarations statements RBRACE { close_scope(); }
     ;
 
-/* Atribuição */
+/* Atribuição: int vira float, mas float em int é erro */
 assign_stmt:
     ID { check_declared($1); assign_line = yylineno; assign_column = column_number - yyleng; }
     ASSIGN expr SEMI {
@@ -227,6 +250,7 @@ add_expr:
 mult_expr:
     mult_expr MULT unary_expr       { $$.type = arith_type($1.type, $3.type); $$.addr = gen_binary("*", $1.addr, $1.type, $3.addr, $3.type); }
     | mult_expr DIV unary_expr      { $$.type = arith_type($1.type, $3.type); $$.addr = gen_binary("/", $1.addr, $1.type, $3.addr, $3.type); }
+    /* O resto só aceita int */
     | mult_expr MOD unary_expr      {
                                         if ($1.type == 'f' || $3.type == 'f') {
                                             semantic_errors++;
@@ -242,7 +266,7 @@ mult_expr:
     | unary_expr
     ;
 
-/* Unários (! e menos unário) */
+/* Unários */
 unary_expr:
     NOT unary_expr                  { $$.type = 'i'; $$.addr = new_temp(); gen("%s = not %s", $$.addr, $2.addr); }
     | MINUS unary_expr             	{ $$.type = $2.type; $$.addr = new_temp(); gen("%s = minus %s", $$.addr, $2.addr); }
@@ -273,7 +297,7 @@ void yyerror(const char *s) {
     }
 }
 
-/* Acha a primeira variável interna */
+/* Procura a variável do escopo mais interno para o global */
 int search(char *name){
     for(int i = symbols - 1; i >= 0; i--){
         if(strcmp(table[i].name, name) == 0){
@@ -283,7 +307,7 @@ int search(char *name){
     return -1;
 }
 
-/* Adiciona variável no escopo atual */
+/* Adiciona variável no escopo atual, com erro se ela já existir nele */
 void insert(char *name){
     for(int i = symbols - 1; i >= 0 && table[i].scope == current_scope; i--){
         if(strcmp(table[i].name, name) == 0){
@@ -307,10 +331,12 @@ void insert(char *name){
     symbols++;
 }
 
+/* Entra em um novo escopo */
 void open_scope(void){
     current_scope++;
 }
 
+/* Mostra e remove as variáveis do escopo, e volta para o de fora */
 void close_scope(void){
     show_scope();
     while(symbols > 0 && table[symbols - 1].scope == current_scope){
@@ -319,6 +345,7 @@ void close_scope(void){
     current_scope--;
 }
 
+/* Reporta erro se a variável não foi declarada */
 void check_declared(char *name){
     if(search(name) == -1){
         semantic_errors++;
@@ -327,22 +354,31 @@ void check_declared(char *name){
     }
 }
 
+/* Tipo do resultado: float se um dos operandos for float */
 char arith_type(char a, char b){
-    if(a == 'e' || b == 'e') return 'e';  
-    if(a == 'f' || b == 'f') return 'f';  
+    if(a == 'e' || b == 'e'){
+        return 'e'; 
+    }  
+    if(a == 'f' || b == 'f'){
+        return 'f';  
+    } 
     return 'i';
 }
 
+/* Retorna o tipo da variável */
 char get_type(char *name){
     int i = search(name);
-    if(i == -1) return 'e';
+    if(i == -1){
+        return 'e';
+    } 
     return table[i].type[0];   
 }
 
 /* Exibe as variáveis do escopo atual */
 void show_scope(void){
-    if(symbols == 0 || table[symbols - 1].scope != current_scope) return;  
-
+    if(symbols == 0 || table[symbols - 1].scope != current_scope){
+        return;  
+    } 
     fprintf(yyout, "\nSymbol table (scope %d)\n", current_scope);
     fprintf(yyout, "Name | Type | Scope\n");
     for(int i = 0; i < symbols; i++){
@@ -352,19 +388,25 @@ void show_scope(void){
     }
 }
 
+/* Cria um novo temporário */
 char *new_temp(void){
     char name[20];
     sprintf(name, "t%d", temps++);
     return strdup(name);
 }
 
-int new_label(void){ return labels++; }
+/* Cria um novo rótulo */
+int new_label(void){ 
+    return labels++; 
+}
 
 /* x no escopo global, x.1 dentro de um bloco */
 char *get_addr(char *name){
     char addr[300];
     int i = search(name);
-    if(i == -1 || table[i].scope == 0) return name;
+    if(i == -1 || table[i].scope == 0){
+        return name;
+    } 
     sprintf(addr, "%s.%d", name, table[i].scope);
     return strdup(addr);
 }
@@ -379,6 +421,7 @@ char *widen(char *addr, char from, char to){
     return addr;
 }
 
+/* Converte os operandos se precisar e gera a operação em um temporário */
 char *gen_binary(char *op, char *a1, char t1, char *a2, char t2){
     char type = arith_type(t1, t2);
     a1 = widen(a1, t1, type);
@@ -407,8 +450,14 @@ int main(int argc, char *argv[]){
             fprintf(yyout, "Semantic analysis completed successfully\n");
         }
     }
-    while (current_scope > 0) close_scope();  
+
+    /* Fecha os escopos que ficaram abertos por erro e mostra o global */
+    while (current_scope > 0){
+        close_scope(); 
+    }  
     show_scope();
+
+    /* Só mostra o código intermediário se não houve nenhum erro */
     if (lexical_errors == 0 && syntax_errors == 0 && semantic_errors == 0) {
         show_code();
     }                             

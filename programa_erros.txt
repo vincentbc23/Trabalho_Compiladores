@@ -1,0 +1,71 @@
+// ===== Programa de teste com erros: o codigo intermediario nao e mostrado =====
+
+int x, y;
+float media;
+
+// Erro semantico: variavel redeclarada no mesmo escopo
+float x;
+
+x = 1;
+y = 2;
+media = 1.5;
+
+// Erro semantico: variavel nao declarada (atribuicao, expressao e read)
+a = 10;
+x = y + b;
+read(c);
+
+// Erro semantico: float em variavel int
+x = 2.5;
+y = x + media;
+
+// Erro semantico: % so aceita int
+x = media % 2;
+
+// Erro semantico: variavel redeclarada dentro de um bloco
+{
+    int z;
+    float z;
+    z = 1;
+}
+
+// Erro semantico: z so existia dentro do bloco
+print(z);
+
+// Erros lexicos: caracteres invalidos e comentario nao aberto
+y = x + 1 @ $;
+*/
+
+// Erro sintatico: falta a expressao
+x = ;
+
+// Erro sintatico: falta o ")"
+if (x > 0 { print(x); }
+
+// Erro sintatico: operador sem operando
+x = 2 * + ;
+
+// Erro sintatico: read so aceita identificador
+read(x + 1);
+
+// Erro sintatico: else sem if
+else x = 1;
+
+// Erro sintatico: declaracao depois de comando
+int w;
+
+// Erro sintatico: declaracao com valor inicial nao existe na linguagem
+{
+    int k = 5;
+}
+
+// Erro sintatico: falta o ";" (o proximo comando e descartado junto)
+print(x)
+y = 3;
+
+// Comando correto depois dos erros: a analise continua
+print(y);
+
+// Erro lexico: comentario nao fechado, consome o resto do arquivo
+/* daqui pra frente nada vira token
+x = 999;
