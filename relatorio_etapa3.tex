@@ -13,7 +13,7 @@
 \settopmatter{printacmref=false,printfolios=false}
 \renewcommand{\shortauthors}{Collares e Rodrigues}
 
-\title{Analisador sintático e semântico de uma mini linguagem}
+\title{Semântica e código intermediário de uma mini linguagem}
 \subtitle{GCC130 -- Compiladores: relatório da terceira etapa}
 
 \author{Vincent Biazotti Collares}
@@ -40,165 +40,230 @@
 \thispagestyle{empty}
 \pagestyle{empty}
 
-\section{Mudanças em relação à Etapa 1}
+\section{Mudanças em relação à Etapa 2}
 
-\textbf{Comentário não fechado.} \emph{Antes:} a regra \texttt{"/*"}
-reportava o erro, mas o restante do arquivo continuava gerando tokens.
-\emph{Agora:} \texttt{unclosedComment} consome o fluxo até o fim do
-arquivo e reporta a posição de início do comentário.
+\textbf{Erro em cascata.} \emph{Antes:} em \texttt{if (a > b \{ x = 1; \}},
+a recuperação descartava o \texttt{\{} e acusava um erro falso no
+\texttt{\}}. \emph{Agora:} a regra \texttt{statements error block\_stmt}
+também sincroniza em um bloco inteiro, e só o erro real é reportado. Nas
+declarações, a nova regra \texttt{TYPE error SEMI} sincroniza no
+\texttt{;}.
 
-\textbf{Integração.} \emph{Antes:} o lexer só imprimia os tokens e a
-\texttt{main} chamava \texttt{yylex()}. \emph{Agora:} cada regra retorna o
-token declarado no \texttt{parser.y} (via \texttt{parser.tab.h}), e a
-\texttt{main}, no \texttt{parser.y}, chama \texttt{yyparse()}. A listagem
-de tokens foi removida da saída; a tabela de símbolos foi mantida.
+\textbf{Valores dos tokens.} \emph{Antes:} nenhum valor chegava ao parser.
+\emph{Agora:} com \texttt{\%union} e \texttt{yylval}, o lexer envia o lexema
+de identificadores, números, tipos e relacionais.
 
-\textbf{Números.} \emph{Antes:} um único token \texttt{NUMBER} para
-inteiros e decimais, cujo padrão incluía o sinal (\texttt{-[1-9]}); com
-isso, \texttt{x-1} virava \texttt{x} e \texttt{-1} e gerava erro
-sintático. \emph{Agora:} o token foi dividido em \texttt{NUM\_INT}
-(\texttt{\{digit\}+}) e \texttt{NUM\_FLOAT}
-(\texttt{\{digit\}+\textbackslash.\{digit\}+}), ambos sempre
-positivos, e o \texttt{-} é sempre \texttt{MINUS}; o negativo é o menos
-unário. Assim, \texttt{-15} vira \texttt{MINUS} e \texttt{NUM\_INT}, e
-\texttt{-0} passa a ser válido.
+\textbf{Declarações em blocos.} \emph{Antes:} só no início do programa.
+\emph{Agora:} também no início de cada bloco, o que permite escopos
+aninhados. Elas vêm antes dos comandos para que os nomes do escopo já
+sejam conhecidos quando forem usados.
 
-\section{Gramática e decisões de projeto}
+\textbf{Decisões mantidas.} Diferente de C, \texttt{int x = 5;} não é
+aceito: a declaração só registra nome e tipo, e o valor vem de uma
+atribuição, único lugar que verifica essa compatibilidade. Os seis
+relacionais têm a mesma precedência e associam à esquerda, pois são um
+único token (\texttt{RELOP}), o que simplifica a gramática; em C,
+\texttt{==} e \texttt{!=} ficam abaixo. Para mudar a ordem, usam-se
+parênteses: \texttt{a == (b < c)}. A gramática segue sem ambiguidade e sem
+declarações de precedência do Bison.
 
-Um programa é uma lista de declarações (\texttt{int x, y;}) seguida de
-comandos; declarações também podem aparecer no início dos blocos.
-Declarar após um comando é erro. Os comandos são atribuição,
-\texttt{if}/\texttt{else},
-\texttt{while}, bloco \texttt{\{ \}} e as funções de E/S
-\texttt{print(expr);} e \texttt{read(id);} (o \texttt{read} exige um
-identificador como destino). A BNF está no Apêndice~\ref{bnf}.
+\section{Tabela de símbolos e escopos}
 
-\section{Ambiguidades}
+A tabela saiu do lexer e agora fica no \texttt{parser.y}: um vetor usado
+como pilha, em que cada entrada tem nome, tipo e nível de escopo (0 é o
+global). O \texttt{\{} soma 1 ao nível; o \texttt{\}} exibe e remove as
+variáveis do bloco e volta ao nível anterior. A inserção só procura nomes
+repetidos no escopo atual, e a busca vai do fim para o começo; assim, uma
+variável interna esconde a externa de mesmo nome.
 
-A gramática não é ambígua e não usa declarações de precedência do Bison.
+\section{Verificação de tipos}
 
-\textbf{Expressões.} Cada nível de precedência é um não terminal, do menor
-ao maior: \texttt{||}, \texttt{\&\&}, \texttt{RELOP}, \texttt{+ -},
-\texttt{* / \%}, unários (\texttt{! -}) e operandos. A recursão à esquerda
-faz os binários associarem à esquerda: \texttt{a+b*c} é
-\texttt{a+(b*c)}, \texttt{a-b-c} é \texttt{(a-b)-c} e \texttt{!a==b} é
-\texttt{(!a)==b}.
-
-\textbf{Menos unário e binário.} O \texttt{-} só é binário após um
-\texttt{add\_expr} e só é unário no início de um \texttt{unary\_expr}:
-\texttt{x-1} é subtração e \texttt{-a*b} é \texttt{(-a)*b}.
-
-\textbf{Dangling else.} Comandos são casados (todo \texttt{if} tem
-\texttt{else}) ou abertos. Entre \texttt{if} e \texttt{else} só cabe um
-comando casado, então o \texttt{else} fica com o \texttt{if} mais próximo.
-O \texttt{while} é casado ou aberto conforme o seu corpo.
-
-\section{Tratamento de erros}
-
-O \texttt{yyerror} imprime \texttt{Syntax Error on line L, column C} e o
-token encontrado. Como o lexer soma \texttt{yyleng} antes do
-\texttt{return}, a coluna é \texttt{column\_number - yyleng} (início do
-token); no fim do arquivo (\texttt{yytext} vazio) a mensagem indica
-\texttt{(end of file)}. Para reportar vários erros, há recuperação em modo
-pânico: as regras \texttt{statements error SEMI} e
-\texttt{statements error block\_stmt} sincronizam no próximo \texttt{;}
-ou bloco, e \texttt{yyerrok} retoma a análise, inclusive dentro de blocos.
-Como limitação, se falta um \texttt{;}, o comando seguinte é descartado
-junto e um erro nele não é reportado. Erros léxicos são reportados e o
-caractere é descartado. A mensagem
-\texttt{Syntactic analysis completed successfully} só aparece se nenhum
-erro sintático for encontrado.
-
-\section{Análise semântica}
-
-\textbf{Símbolos, escopos e erros.} Tabela-pilha no \texttt{parser.y} (até
-1000 entradas de nome, tipo e nível): busca a declaração mais interna,
-rejeita duplicatas no escopo e permite ocultação. O global é 0; chaves
-abrem/fecham blocos (ao fechar, exibem e removem símbolos);
-\texttt{current\_type} associa tipos aos IDs. Erros de ID não declarado
-ou redeclarado, tipos inválidos e limite incluem linha e coluna; ID
-ausente recebe tipo \texttt{e} para evitar cascata. Em
-\texttt{\%}, indica-se o fim do operando direito. A regra
-\texttt{TYPE error SEMI \{ yyerrok; \}} recupera declarações inválidas no
-\texttt{;} e evita falso erro ao fechar o bloco.
-
-\textbf{Tipagem.} A tabela resume as regras; operações mistas promovem
-\texttt{int} para \texttt{float}.
 \begin{center}
 \scriptsize
-\begin{tabular}{p{0.19\columnwidth} p{0.27\columnwidth} p{0.40\columnwidth}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lll}
 \textbf{Construção} & \textbf{Operandos} & \textbf{Resultado} \\
 \hline
-\texttt{+ - * /} & int/float & float se mistos; senão int \\
-\texttt{\%} & int & int; float: erro \\
-Relacionais/lógicos & int/float & int (0 ou 1) \\
-Menos unário & int/float & Tipo do operando \\
-\texttt{id = expr} & int=int; float=int/float &
-Promove int para float; float para int: erro \\
-\texttt{if}/\texttt{while}, \texttt{print} & int/float & -- \\
-\texttt{read(id)} & ID declarado & -- \\
+\texttt{+ - * /} & int, float & float se um for float; senão int \\
+\texttt{\%} & int & int (com float: erro) \\
+\texttt{== != < <= > >=} & int, float & int (0 ou 1) \\
+\texttt{\&\& || !} & int, float & int (0 ou 1) \\
+\texttt{-} unário & int, float & tipo do operando \\
+\texttt{id = expr} & mesmo tipo & tipo da variável \\
+ & float = int & converte para float \\
+ & int = float & erro \\
+\texttt{if}, \texttt{while}, \texttt{print} & int, float & -- \\
+\texttt{read(id)} & id declarado & -- \\
 \end{tabular}
 \end{center}
 
+Atribuir float a int é erro porque perderia a parte decimal e a linguagem
+não tem conversão explícita. Também são erros usar variável não declarada
+e redeclarar no mesmo escopo. Todos mostram linha e coluna (no
+\texttt{\%}, a do último token do operando direito), e a análise continua
+para reportar os demais. Uma variável não declarada recebe o tipo
+\texttt{e} (erro), que evita erros de tipo em cascata.
+
+\section{Código intermediário}
+
+\textbf{Instruções.} \texttt{x = y op z}, \texttt{x = y},
+\texttt{x = minus y}, \texttt{x = not y}, \texttt{x = (float) y},
+\texttt{goto L}, \texttt{ifFalse x goto L}, \texttt{L:}, \texttt{read x} e
+\texttt{print x}, em que \texttt{op} é um operador binário da linguagem. As
+duas últimas são as chamadas das funções predefinidas.
+
+\textbf{TDS da soma e dos operandos.} Cada expressão sintetiza
+\texttt{type} e \texttt{addr} (variável, constante ou temporário):
+\begin{Verbatim}[fontsize=\scriptsize]
+E -> E1 + T { E.type = arith_type(E1.type, T.type);
+              a1 = widen(E1.addr, E1.type, E.type);
+              a2 = widen(T.addr, T.type, E.type);
+              E.addr = new_temp();
+              gen(E.addr '=' a1 '+' a2); }
+F -> id     { F.type = get_type(id); F.addr = get_addr(id); }
+F -> num    { F.type = tipo de num; F.addr = num.lexema; }
+\end{Verbatim}
+O \texttt{widen} gera a conversão de int para float quando necessária.
+
+\textbf{\texttt{if}/\texttt{else} e \texttt{while}.} A condição é calculada
+como valor e testada com \texttt{ifFalse}:
+\begin{Verbatim}[fontsize=\scriptsize]
+if (E) S           if (E) S1 else S2    while (E) S
+  código de E        código de E        L1:
+  ifFalse E goto L1  ifFalse E goto L1    código de E
+  código de S        código de S1         ifFalse E goto L2
+L1:                  goto L2              código de S
+                   L1:                    goto L1
+                     código de S2       L2:
+                   L2:
+\end{Verbatim}
+O desvio precisa sair entre a condição e o corpo; por isso, o começo de
+cada comando virou uma regra (\texttt{if\_cond}, \texttt{if\_else},
+\texttt{while\_begin}, \texttt{while\_cond}) que guarda o rótulo em
+\texttt{\$\$}. Como ele fica na pilha do Bison, comandos aninhados
+funcionam.
+
+\textbf{Decisões:} \texttt{\&\&} e \texttt{||} avaliam sempre os dois lados
+(sem curto-circuito), o que é mais simples, mas em
+\texttt{x != 0 \&\& 10/x > 1} a divisão ocorre mesmo com \texttt{x} igual a
+0. Variáveis de blocos aparecem com o nível (\texttt{x.1}), para não se
+confundirem com uma externa de mesmo nome. Como limitação, uma global
+chamada \texttt{t1} se confunde com o temporário. O código não é otimizado
+e só é exibido se não houver erros.
+
+\textbf{Limitações:} Se falta um \texttt{;}, o comando seguinte é descartado
+junto, e um erro nele não é reportado. Não se verifica se a variável
+recebeu valor antes do uso. Os vetores são fixos, por simplicidade: 1000
+símbolos e 5000 instruções (as demais não são exibidas).
+
 \section{Resultados e dificuldades}
 
-A gramática atual gera 98 estados LALR(1) \textbf{sem conflitos}. O
-\texttt{programa.txt} cobre as construções e termina com erros léxicos e
-sintáticos; trecho da saída:
-
-\begin{Verbatim}[fontsize=\scriptsize,breaklines]
-Lexical error on line 67 and column 11. Input -> "@"
-Lexical error on line 68 and column 1. Unopened comment
-Syntax Error on line 71, column 5: syntax error (near ';')
-Syntax Error on line 72, column 11: syntax error (near 'print')
-Syntax Error on line 74, column 1: syntax error (near 'x')
-Lexical error on line 81 and column 1. Unclosed comment
-Syntax Error on line 83, column 1: syntax error (end of file)
-\end{Verbatim}
-
-As dificuldades foram alinhar os tokens, rever o sinal negativo,
-encaixar o \texttt{while}, acertar a coluna do erro e implementar
-escopos e verificações de tipos.
+A gramática continua sem conflitos no Bison. O
+\texttt{programa.txt} cobre as construções da linguagem, e o
+\texttt{programa\_erros.txt}, os erros léxicos, sintáticos e semânticos. O
+Apêndice~\ref{ir} traz um teste com o código gerado, e o
+Apêndice~\ref{bnf}, a BNF. As dificuldades foram: acertar a coluna dos
+erros, pois no fim da regra o lexer já leu o \texttt{;} (a verificação
+passou para uma ação logo após o ID); contar as ações no meio da regra,
+que também ocupam um \texttt{\$n}; gerar os desvios sem criar conflitos; e
+separar variáveis de mesmo nome.
 
 \clearpage
 \appendix
+\section{Programa de teste e código gerado}\label{ir}
+
+Programa:
+\begin{Verbatim}[fontsize=\footnotesize]
+int i;
+float s;
+read(i);
+s = 0;
+while (i > 0) {
+    if (i % 2 == 0) s = s + i;
+    else { float i; i = 0.5; s = s - i; }
+    i = i - 1;
+}
+print(s);
+\end{Verbatim}
+
+Saída do compilador:
+\begin{Verbatim}[fontsize=\footnotesize]
+Symbol table (scope 2)
+Name | Type | Scope
+i | float | 2
+Syntactic analysis completed successfully
+Semantic analysis completed successfully
+
+Symbol table (scope 0)
+Name | Type | Scope
+i | int | 0
+s | float | 0
+
+Intermediate code
+read i
+t1 = (float) 0
+s = t1
+L1:
+t2 = i > 0
+ifFalse t2 goto L2
+t3 = i % 2
+t4 = t3 == 0
+ifFalse t4 goto L3
+t5 = (float) i
+t6 = s + t5
+s = t6
+goto L4
+L3:
+i.2 = 0.5
+t7 = s - i.2
+s = t7
+L4:
+t8 = i - 1
+i = t8
+goto L1
+L2:
+print s
+\end{Verbatim}
+
+O \texttt{i} do bloco do \texttt{else} (nível 2) aparece como \texttt{i.2}.
+
+\newpage
 \section{Gramática em BNF}\label{bnf}
 
-\begin{Verbatim}[fontsize=\footnotesize]
+As regras de recuperação de erro foram omitidas.
+
+\begin{Verbatim}[fontsize=\scriptsize]
 <program>      ::= <declarations> <statements>
 <declarations> ::= <declarations> <declaration> | <vazio>
 <declaration>  ::= TYPE <id_list> ";"
 <id_list>      ::= ID | <id_list> "," ID
 <statements>   ::= <statements> <statement> | <vazio>
 <statement>    ::= <matched_stmt> | <open_stmt>
-<matched_stmt> ::= "if" "(" <expr> ")" <matched_stmt>
-                     "else" <matched_stmt>
-                 | "while" "(" <expr> ")" <matched_stmt>
-                 | <other_stmt>
-<open_stmt>    ::= "if" "(" <expr> ")" <statement>
-                 | "if" "(" <expr> ")" <matched_stmt>
-                     "else" <open_stmt>
-                 | "while" "(" <expr> ")" <open_stmt>
 <other_stmt>   ::= <assign_stmt> | <block_stmt>
                  | <print_stmt> | <read_stmt>
 <block_stmt>   ::= "{" <declarations> <statements> "}"
 <assign_stmt>  ::= ID "=" <expr> ";"
+<if_cond>      ::= "if" "(" <expr> ")"
+<if_else>      ::= <if_cond> <matched_stmt> "else"
+<while_begin>  ::= "while"
+<while_cond>   ::= "(" <expr> ")"
+<matched_stmt> ::= <if_else> <matched_stmt>
+                 | <while_begin> <while_cond> <matched_stmt>
+                 | <other_stmt>
+<open_stmt>    ::= <if_cond> <statement>
+                 | <if_else> <open_stmt>
+                 | <while_begin> <while_cond> <open_stmt>
 <print_stmt>   ::= "print" "(" <expr> ")" ";"
 <read_stmt>    ::= "read" "(" ID ")" ";"
 <expr>         ::= <expr> "||" <and_expr> | <and_expr>
-<and_expr>     ::= <and_expr> "&&" <relop_expr>
-                 | <relop_expr>
-<relop_expr>   ::= <relop_expr> RELOP <add_expr>
-                 | <add_expr>
+<and_expr>     ::= <and_expr> "&&" <relop_expr> | <relop_expr>
+<relop_expr>   ::= <relop_expr> RELOP <add_expr> | <add_expr>
 <add_expr>     ::= <add_expr> "+" <mult_expr>
-                 | <add_expr> "-" <mult_expr>
-                 | <mult_expr>
+                 | <add_expr> "-" <mult_expr> | <mult_expr>
 <mult_expr>    ::= <mult_expr> "*" <unary_expr>
                  | <mult_expr> "/" <unary_expr>
-                 | <mult_expr> "%" <unary_expr>
-                 | <unary_expr>
-<unary_expr>   ::= "!" <unary_expr> | "-" <unary_expr>
-                 | <factor>
+                 | <mult_expr> "%" <unary_expr> | <unary_expr>
+<unary_expr>   ::= "!" <unary_expr> | "-" <unary_expr> | <factor>
 <factor>       ::= "(" <expr> ")" | ID | NUM_INT | NUM_FLOAT
 TYPE           ::= "int" | "float"
 RELOP          ::= "<" | "<=" | ">" | ">=" | "==" | "!="

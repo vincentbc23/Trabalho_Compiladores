@@ -84,39 +84,60 @@ extern FILE *yyout;
 extern int yyleng;
 extern int lexical_errors;
 
+/* Cada variável tem nome, tipo e nível de escopo */
 typedef struct {
-    char name[256];
-    char type[7];
+    char *name;
+    char *type;
     int scope;
 } Symbol;
 
+/* Tabela usada como pilha: o escopo mais interno fica no final */
 Symbol table[1000];
 int symbols = 0;
+
+/* Escopo atual */
 int current_scope = 0;
-char current_type[7];
-int semantic_errors = 0;
-char code[5000][1000];   
-int code_lines = 0, temps = 0, labels = 0;
+
+/* Tipo da declaração que está sendo lida */
+char *current_type;
 
 void insert(char *name);
 int search(char *name);
 void open_scope(void);
 void close_scope(void);
+void show_scope(void);
+
+/* Quantidade de erros semânticos encontrados */
+int semantic_errors = 0;
+
+/* Tipos das expressões: 'i' (int), 'f' (float) e 'e' (erro) */
 void check_declared(char *name);
 char get_type(char *name);
 char arith_type(char a, char b);
-void show_scope(void);
+
+/* Instruções geradas, uma por posição */
+char code[5000][1000];   
+int code_lines = 0;
+
+/* Número do próximo temporário e do próximo rótulo */
+int temps = 1, labels = 1;
+
 /* Guarda uma instrução do código intermediário */
 #define gen(...) do { \
-    if (code_lines < 5000 && semantic_errors == 0) \
-        sprintf(code[code_lines++], __VA_ARGS__); \
-    } while (0)
+    if (code_lines < 5000 && semantic_errors == 0) { \
+        sprintf(code[code_lines], __VA_ARGS__); \
+        code_lines++; \
+    } \
+} while (0)
+
 char *new_temp(void);
 int new_label(void);
 char *get_addr(char *name);
 char *widen(char *addr, char from, char to);
 char *gen_binary(char *op, char *a1, char t1, char *a2, char t2);
 void show_code(void);
+
+/* Posição da variável que recebe a atribuição (usada na mensagem de erro) */
 int assign_line;
 int assign_column;
 
@@ -127,7 +148,7 @@ void yyerror(const char *s);
 int syntax_errors = 0;
 
 
-#line 131 "parser.tab.c"
+#line 152 "parser.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -600,12 +621,12 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,    93,    93,    98,    99,   104,   104,   105,   110,   111,
-     117,   118,   119,   120,   125,   126,   131,   132,   133,   134,
-     139,   139,   144,   144,   158,   163,   168,   173,   178,   179,
-     180,   185,   186,   187,   193,   198,   198,   204,   205,   210,
-     211,   216,   217,   222,   223,   224,   229,   230,   231,   243,
-     248,   249,   250,   255,   256,   257,   258
+       0,   115,   115,   120,   121,   126,   126,   127,   132,   133,
+     139,   140,   141,   142,   147,   148,   153,   154,   155,   156,
+     161,   161,   166,   166,   180,   185,   190,   195,   200,   201,
+     202,   207,   208,   209,   215,   220,   220,   226,   227,   232,
+     233,   238,   239,   244,   245,   246,   251,   252,   254,   266,
+     271,   272,   273,   278,   279,   280,   281
 };
 #endif
 
@@ -1226,61 +1247,61 @@ yyreduce:
   switch (yyn)
     {
   case 5: /* $@1: %empty  */
-#line 104 "parser.y"
-         { strcpy(current_type, (yyvsp[0].sval)); }
-#line 1232 "parser.tab.c"
+#line 126 "parser.y"
+         { current_type = (yyvsp[0].sval); }
+#line 1253 "parser.tab.c"
     break;
 
   case 7: /* declaration: TYPE error SEMI  */
-#line 105 "parser.y"
+#line 127 "parser.y"
                       { yyerrok; }
-#line 1238 "parser.tab.c"
+#line 1259 "parser.tab.c"
     break;
 
   case 8: /* id_list: ID  */
-#line 110 "parser.y"
+#line 132 "parser.y"
                             { insert((yyvsp[0].sval)); }
-#line 1244 "parser.tab.c"
+#line 1265 "parser.tab.c"
     break;
 
   case 9: /* id_list: id_list COMMA ID  */
-#line 111 "parser.y"
+#line 133 "parser.y"
                             { insert((yyvsp[0].sval)); }
-#line 1250 "parser.tab.c"
+#line 1271 "parser.tab.c"
     break;
 
   case 11: /* statements: statements error SEMI  */
-#line 118 "parser.y"
+#line 140 "parser.y"
                             { yyerrok; }
-#line 1256 "parser.tab.c"
+#line 1277 "parser.tab.c"
     break;
 
   case 12: /* statements: statements error block_stmt  */
-#line 119 "parser.y"
+#line 141 "parser.y"
                                   { yyerrok; }
-#line 1262 "parser.tab.c"
+#line 1283 "parser.tab.c"
     break;
 
   case 20: /* $@2: %empty  */
-#line 139 "parser.y"
+#line 161 "parser.y"
            { open_scope(); }
-#line 1268 "parser.tab.c"
+#line 1289 "parser.tab.c"
     break;
 
   case 21: /* block_stmt: LBRACE $@2 declarations statements RBRACE  */
-#line 139 "parser.y"
+#line 161 "parser.y"
                                                             { close_scope(); }
-#line 1274 "parser.tab.c"
+#line 1295 "parser.tab.c"
     break;
 
   case 22: /* $@3: %empty  */
-#line 144 "parser.y"
+#line 166 "parser.y"
        { check_declared((yyvsp[0].sval)); assign_line = yylineno; assign_column = column_number - yyleng; }
-#line 1280 "parser.tab.c"
+#line 1301 "parser.tab.c"
     break;
 
   case 23: /* assign_stmt: ID $@3 ASSIGN expr SEMI  */
-#line 145 "parser.y"
+#line 167 "parser.y"
                      {
         if (get_type((yyvsp[-4].sval)) == 'i' && (yyvsp[-1].atributo).type == 'f') {
             semantic_errors++;
@@ -1290,125 +1311,125 @@ yyreduce:
         char *value = widen((yyvsp[-1].atributo).addr, (yyvsp[-1].atributo).type, get_type((yyvsp[-4].sval)));
         gen("%s = %s", get_addr((yyvsp[-4].sval)), value);
     }
-#line 1294 "parser.tab.c"
+#line 1315 "parser.tab.c"
     break;
 
   case 24: /* if_cond: IF LPAREN expr RPAREN  */
-#line 158 "parser.y"
+#line 180 "parser.y"
                                 { (yyval.ival) = new_label(); gen("ifFalse %s goto L%d", (yyvsp[-1].atributo).addr, (yyval.ival)); }
-#line 1300 "parser.tab.c"
+#line 1321 "parser.tab.c"
     break;
 
   case 25: /* if_else: if_cond matched_stmt ELSE  */
-#line 163 "parser.y"
+#line 185 "parser.y"
                                 { (yyval.ival) = new_label(); gen("goto L%d", (yyval.ival)); gen("L%d:", (yyvsp[-2].ival)); }
-#line 1306 "parser.tab.c"
+#line 1327 "parser.tab.c"
     break;
 
   case 26: /* while_begin: WHILE  */
-#line 168 "parser.y"
+#line 190 "parser.y"
                                 { (yyval.ival) = new_label(); gen("L%d:", (yyval.ival)); }
-#line 1312 "parser.tab.c"
+#line 1333 "parser.tab.c"
     break;
 
   case 27: /* while_cond: LPAREN expr RPAREN  */
-#line 173 "parser.y"
+#line 195 "parser.y"
                                 { (yyval.ival) = new_label(); gen("ifFalse %s goto L%d", (yyvsp[-1].atributo).addr, (yyval.ival)); }
-#line 1318 "parser.tab.c"
+#line 1339 "parser.tab.c"
     break;
 
   case 28: /* matched_stmt: if_else matched_stmt  */
-#line 178 "parser.y"
+#line 200 "parser.y"
                                             { gen("L%d:", (yyvsp[-1].ival)); }
-#line 1324 "parser.tab.c"
+#line 1345 "parser.tab.c"
     break;
 
   case 29: /* matched_stmt: while_begin while_cond matched_stmt  */
-#line 179 "parser.y"
+#line 201 "parser.y"
                                             { gen("goto L%d", (yyvsp[-2].ival)); gen("L%d:", (yyvsp[-1].ival)); }
-#line 1330 "parser.tab.c"
+#line 1351 "parser.tab.c"
     break;
 
   case 31: /* open_stmt: if_cond statement  */
-#line 185 "parser.y"
+#line 207 "parser.y"
                                             { gen("L%d:", (yyvsp[-1].ival)); }
-#line 1336 "parser.tab.c"
+#line 1357 "parser.tab.c"
     break;
 
   case 32: /* open_stmt: if_else open_stmt  */
-#line 186 "parser.y"
+#line 208 "parser.y"
                                             { gen("L%d:", (yyvsp[-1].ival)); }
-#line 1342 "parser.tab.c"
+#line 1363 "parser.tab.c"
     break;
 
   case 33: /* open_stmt: while_begin while_cond open_stmt  */
-#line 187 "parser.y"
+#line 209 "parser.y"
                                             { gen("goto L%d", (yyvsp[-2].ival)); gen("L%d:", (yyvsp[-1].ival)); }
-#line 1348 "parser.tab.c"
+#line 1369 "parser.tab.c"
     break;
 
   case 34: /* print_stmt: PRINT LPAREN expr RPAREN SEMI  */
-#line 193 "parser.y"
+#line 215 "parser.y"
                                                          { gen("print %s", (yyvsp[-2].atributo).addr); }
-#line 1354 "parser.tab.c"
+#line 1375 "parser.tab.c"
     break;
 
   case 35: /* $@4: %empty  */
-#line 198 "parser.y"
+#line 220 "parser.y"
                    { check_declared((yyvsp[0].sval)); }
-#line 1360 "parser.tab.c"
+#line 1381 "parser.tab.c"
     break;
 
   case 36: /* read_stmt: READ LPAREN ID $@4 RPAREN SEMI  */
-#line 198 "parser.y"
+#line 220 "parser.y"
                                                          { gen("read %s", get_addr((yyvsp[-3].sval))); }
-#line 1366 "parser.tab.c"
+#line 1387 "parser.tab.c"
     break;
 
   case 37: /* expr: expr OR and_expr  */
-#line 204 "parser.y"
+#line 226 "parser.y"
                                     { (yyval.atributo).type = 'i'; (yyval.atributo).addr = new_temp(); gen("%s = %s || %s", (yyval.atributo).addr, (yyvsp[-2].atributo).addr, (yyvsp[0].atributo).addr); }
-#line 1372 "parser.tab.c"
+#line 1393 "parser.tab.c"
     break;
 
   case 39: /* and_expr: and_expr AND relop_expr  */
-#line 210 "parser.y"
+#line 232 "parser.y"
                                     { (yyval.atributo).type = 'i'; (yyval.atributo).addr = new_temp(); gen("%s = %s && %s", (yyval.atributo).addr, (yyvsp[-2].atributo).addr, (yyvsp[0].atributo).addr); }
-#line 1378 "parser.tab.c"
+#line 1399 "parser.tab.c"
     break;
 
   case 41: /* relop_expr: relop_expr RELOP add_expr  */
-#line 216 "parser.y"
+#line 238 "parser.y"
                                     { (yyval.atributo).type = 'i'; (yyval.atributo).addr = gen_binary((yyvsp[-1].sval), (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type); }
-#line 1384 "parser.tab.c"
+#line 1405 "parser.tab.c"
     break;
 
   case 43: /* add_expr: add_expr PLUS mult_expr  */
-#line 222 "parser.y"
+#line 244 "parser.y"
                                     { (yyval.atributo).type = arith_type((yyvsp[-2].atributo).type, (yyvsp[0].atributo).type); (yyval.atributo).addr = gen_binary("+", (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type); }
-#line 1390 "parser.tab.c"
+#line 1411 "parser.tab.c"
     break;
 
   case 44: /* add_expr: add_expr MINUS mult_expr  */
-#line 223 "parser.y"
+#line 245 "parser.y"
                                     { (yyval.atributo).type = arith_type((yyvsp[-2].atributo).type, (yyvsp[0].atributo).type); (yyval.atributo).addr = gen_binary("-", (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type); }
-#line 1396 "parser.tab.c"
+#line 1417 "parser.tab.c"
     break;
 
   case 46: /* mult_expr: mult_expr MULT unary_expr  */
-#line 229 "parser.y"
+#line 251 "parser.y"
                                     { (yyval.atributo).type = arith_type((yyvsp[-2].atributo).type, (yyvsp[0].atributo).type); (yyval.atributo).addr = gen_binary("*", (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type); }
-#line 1402 "parser.tab.c"
+#line 1423 "parser.tab.c"
     break;
 
   case 47: /* mult_expr: mult_expr DIV unary_expr  */
-#line 230 "parser.y"
+#line 252 "parser.y"
                                     { (yyval.atributo).type = arith_type((yyvsp[-2].atributo).type, (yyvsp[0].atributo).type); (yyval.atributo).addr = gen_binary("/", (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type); }
-#line 1408 "parser.tab.c"
+#line 1429 "parser.tab.c"
     break;
 
   case 48: /* mult_expr: mult_expr MOD unary_expr  */
-#line 231 "parser.y"
+#line 254 "parser.y"
                                     {
                                         if ((yyvsp[-2].atributo).type == 'f' || (yyvsp[0].atributo).type == 'f') {
                                             semantic_errors++;
@@ -1421,47 +1442,47 @@ yyreduce:
                                             (yyval.atributo).addr = gen_binary("%", (yyvsp[-2].atributo).addr, (yyvsp[-2].atributo).type, (yyvsp[0].atributo).addr, (yyvsp[0].atributo).type);
                                         }
                                     }
-#line 1425 "parser.tab.c"
+#line 1446 "parser.tab.c"
     break;
 
   case 50: /* unary_expr: NOT unary_expr  */
-#line 248 "parser.y"
+#line 271 "parser.y"
                                     { (yyval.atributo).type = 'i'; (yyval.atributo).addr = new_temp(); gen("%s = not %s", (yyval.atributo).addr, (yyvsp[0].atributo).addr); }
-#line 1431 "parser.tab.c"
+#line 1452 "parser.tab.c"
     break;
 
   case 51: /* unary_expr: MINUS unary_expr  */
-#line 249 "parser.y"
+#line 272 "parser.y"
                                         { (yyval.atributo).type = (yyvsp[0].atributo).type; (yyval.atributo).addr = new_temp(); gen("%s = minus %s", (yyval.atributo).addr, (yyvsp[0].atributo).addr); }
-#line 1437 "parser.tab.c"
+#line 1458 "parser.tab.c"
     break;
 
   case 53: /* factor: LPAREN expr RPAREN  */
-#line 255 "parser.y"
+#line 278 "parser.y"
                                     { (yyval.atributo).type = (yyvsp[-1].atributo).type; (yyval.atributo).addr = (yyvsp[-1].atributo).addr; }
-#line 1443 "parser.tab.c"
+#line 1464 "parser.tab.c"
     break;
 
   case 54: /* factor: ID  */
-#line 256 "parser.y"
+#line 279 "parser.y"
                                     { check_declared((yyvsp[0].sval)); (yyval.atributo).type = get_type((yyvsp[0].sval)); (yyval.atributo).addr = get_addr((yyvsp[0].sval)); }
-#line 1449 "parser.tab.c"
+#line 1470 "parser.tab.c"
     break;
 
   case 55: /* factor: NUM_INT  */
-#line 257 "parser.y"
+#line 280 "parser.y"
                                     { (yyval.atributo).type = 'i'; (yyval.atributo).addr = (yyvsp[0].sval); }
-#line 1455 "parser.tab.c"
+#line 1476 "parser.tab.c"
     break;
 
   case 56: /* factor: NUM_FLOAT  */
-#line 258 "parser.y"
+#line 281 "parser.y"
                                     { (yyval.atributo).type = 'f'; (yyval.atributo).addr = (yyvsp[0].sval); }
-#line 1461 "parser.tab.c"
+#line 1482 "parser.tab.c"
     break;
 
 
-#line 1465 "parser.tab.c"
+#line 1486 "parser.tab.c"
 
       default: break;
     }
@@ -1654,7 +1675,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 262 "parser.y"
+#line 285 "parser.y"
 
 /*--------------------------- Funções Auxiliares ---------------------------*/
 
@@ -1670,7 +1691,7 @@ void yyerror(const char *s) {
     }
 }
 
-/* Acha a primeira variável interna */
+/* Procura a variável do escopo mais interno para o global */
 int search(char *name){
     for(int i = symbols - 1; i >= 0; i--){
         if(strcmp(table[i].name, name) == 0){
@@ -1680,7 +1701,7 @@ int search(char *name){
     return -1;
 }
 
-/* Adiciona variável no escopo atual */
+/* Adiciona variável no escopo atual, com erro se ela já existir nele */
 void insert(char *name){
     for(int i = symbols - 1; i >= 0 && table[i].scope == current_scope; i--){
         if(strcmp(table[i].name, name) == 0){
@@ -1698,16 +1719,18 @@ void insert(char *name){
         return;
     }
 
-    strcpy(table[symbols].name, name);
-    strcpy(table[symbols].type, current_type);
+    table[symbols].name = name;
+    table[symbols].type = current_type;
     table[symbols].scope = current_scope;
     symbols++;
 }
 
+/* Entra em um novo escopo */
 void open_scope(void){
     current_scope++;
 }
 
+/* Mostra e remove as variáveis do escopo, e volta para o de fora */
 void close_scope(void){
     show_scope();
     while(symbols > 0 && table[symbols - 1].scope == current_scope){
@@ -1716,6 +1739,7 @@ void close_scope(void){
     current_scope--;
 }
 
+/* Reporta erro se a variável não foi declarada */
 void check_declared(char *name){
     if(search(name) == -1){
         semantic_errors++;
@@ -1724,22 +1748,31 @@ void check_declared(char *name){
     }
 }
 
+/* Tipo do resultado: float se um dos operandos for float */
 char arith_type(char a, char b){
-    if(a == 'e' || b == 'e') return 'e';  
-    if(a == 'f' || b == 'f') return 'f';  
+    if(a == 'e' || b == 'e'){
+        return 'e'; 
+    }  
+    if(a == 'f' || b == 'f'){
+        return 'f';  
+    } 
     return 'i';
 }
 
+/* Retorna o tipo da variável */
 char get_type(char *name){
     int i = search(name);
-    if(i == -1) return 'e';
+    if(i == -1){
+        return 'e';
+    } 
     return table[i].type[0];   
 }
 
 /* Exibe as variáveis do escopo atual */
 void show_scope(void){
-    if(symbols == 0 || table[symbols - 1].scope != current_scope) return;  
-
+    if(symbols == 0 || table[symbols - 1].scope != current_scope){
+        return;  
+    } 
     fprintf(yyout, "\nSymbol table (scope %d)\n", current_scope);
     fprintf(yyout, "Name | Type | Scope\n");
     for(int i = 0; i < symbols; i++){
@@ -1749,19 +1782,25 @@ void show_scope(void){
     }
 }
 
+/* Cria um novo temporário */
 char *new_temp(void){
     char name[20];
     sprintf(name, "t%d", temps++);
     return strdup(name);
 }
 
-int new_label(void){ return labels++; }
+/* Cria um novo rótulo */
+int new_label(void){ 
+    return labels++; 
+}
 
 /* x no escopo global, x.1 dentro de um bloco */
 char *get_addr(char *name){
     char addr[300];
     int i = search(name);
-    if(i == -1 || table[i].scope == 0) return name;
+    if(i == -1 || table[i].scope == 0){
+        return name;
+    } 
     sprintf(addr, "%s.%d", name, table[i].scope);
     return strdup(addr);
 }
@@ -1776,6 +1815,7 @@ char *widen(char *addr, char from, char to){
     return addr;
 }
 
+/* Converte os operandos se precisar e gera a operação em um temporário */
 char *gen_binary(char *op, char *a1, char t1, char *a2, char t2){
     char type = arith_type(t1, t2);
     a1 = widen(a1, t1, type);
@@ -1804,8 +1844,14 @@ int main(int argc, char *argv[]){
             fprintf(yyout, "Semantic analysis completed successfully\n");
         }
     }
-    while (current_scope > 0) close_scope();  
+
+    /* Fecha os escopos que ficaram abertos por erro e mostra o global */
+    while (current_scope > 0){
+        close_scope(); 
+    }  
     show_scope();
+
+    /* Só mostra o código intermediário se não houve nenhum erro */
     if (lexical_errors == 0 && syntax_errors == 0 && semantic_errors == 0) {
         show_code();
     }                             

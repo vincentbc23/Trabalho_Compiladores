@@ -16,8 +16,8 @@ extern int lexical_errors;
 
 /* Cada variável tem nome, tipo e nível de escopo */
 typedef struct {
-    char name[256];
-    char type[7];
+    char *name;
+    char *type;
     int scope;
 } Symbol;
 
@@ -29,7 +29,7 @@ int symbols = 0;
 int current_scope = 0;
 
 /* Tipo da declaração que está sendo lida */
-char current_type[7];
+char *current_type;
 
 void insert(char *name);
 int search(char *name);
@@ -123,7 +123,7 @@ declarations:
 
 /* Exemplo: int x, y; (guarda o tipo para usar na lista) */
 declaration:
-    TYPE { strcpy(current_type, $1); } id_list SEMI 
+    TYPE { current_type = $1; } id_list SEMI 
     | TYPE error SEMI { yyerrok; }
     ;
 
@@ -325,8 +325,8 @@ void insert(char *name){
         return;
     }
 
-    strcpy(table[symbols].name, name);
-    strcpy(table[symbols].type, current_type);
+    table[symbols].name = name;
+    table[symbols].type = current_type;
     table[symbols].scope = current_scope;
     symbols++;
 }
